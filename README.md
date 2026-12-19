@@ -1,18 +1,30 @@
 # Swish Hyderabad kitchen planner
 
-Swish promises cooked food in 10 minutes from its own kitchens, each serving about 1 km. It runs in Bengaluru and NCR. This tool plans the Hyderabad entry: where the kitchens go, what share of orders reaches the door in 10 and 15 minutes, why the rest miss, and the cooks and riders it takes.
+Swish promises cooked food in 10 minutes from its own neighbourhood kitchens, fed by central prep. It runs in Bengaluru and NCR. This tool plans the Hyderabad entry: where the kitchens go, what share of orders reaches the door in 10 and 15 minutes, why the rest miss, and the cooks and riders it takes.
 
 Built on [HYD-geodb](https://github.com/builtbypiyush/HYD-geodb), the Hyderabad base map. Not affiliated with Swish.
 
 ## What it answers
 
-- **Where do kitchens go?** Pick GHMC circles or single areas. Each kitchen takes the 1 km disc with the most orders left. A kitchen takes up to 1,000 orders a day; past that a second kitchen opens next door. Placing stops when the next one would get under 300.
+- **How wide should a kitchen reach?** Set the delivery radius at the top: 1, 1.5, 2, 2.5 or 3 km (default 2). Demand per street stays fixed, so a wider radius adds streets and minutes.
+- **Where do kitchens go?** Pick GHMC circles or single areas. Each kitchen takes the radius disc with the most orders left. A kitchen takes up to 1,000 orders a day; past that a second kitchen opens next door. Placing stops when the next one would get under 300.
 - **How many orders make 10 minutes?** Every order is run through the kitchen: accept, a queue at each station (hot line, fryer, cold, drinks) working in parallel, pack, the counter, a rider waiting at the kitchen, the ride by road, then the gate, the lift and the door.
+- **How are they fed?** One central kitchen to start (up to 3) cooks the bases and sends them in chilled vans at 05:00, 10:00 and 16:00. Vans run nearest-next until full, past 2.5 hours, or past 75 minutes to the next drop. Orders beyond the van's stock sell out. Shows vans, van-km, supply cost per order and sold-out share by window.
 - **Why do the rest miss?** The same day is replayed with no station queue, then no rider wait, then no rain. What is still late is distance and the gate. More cooks will not fix that. A closer kitchen will.
 - **What crew does it take?** Stations and riders by kitchen and hour, sized until no hour has more than 5% of orders waiting 1.5 minutes in a queue, then fitted to three rider shifts, with rider cost per order.
 - **What breaks it?** Nine cases: weekend, office lunch rush, a cook short, riders absent, evening downpour, match night, a new kitchen team, and all of them at once.
 
-Default market, Madhapur circle at an average-kitchen level: 6 kitchens, about 4,700 orders a day, 43% in 10 minutes, 94% in 15, typical order 10.4 minutes. 55 of the 57 points late come from distance and the gate.
+Madhapur circle, average-kitchen level, sized crew, one central kitchen:
+
+| Radius | Orders a day | In 10 min | In 15 min | Turned away | Riders on roster |
+|---|---|---|---|---|---|
+| 1 km | 4,703 | 43% | 94% | 0.5% | 223 |
+| 1.5 km | 5,048 | 38% | 91% | 2.6% | 253 |
+| 2 km | 5,316 | 32% | 87% | 9.1% | 309 |
+| 2.5 km | 5,395 | 27% | 83% | 13.0% | 345 |
+| 3 km | 5,391 | 21% | 80% | 17.7% | 375 |
+
+Supply from the central kitchen runs about ₹1.3 to ₹1.9 an order on 2 to 3 vans.
 
 ## How Swish differs from a grocery dark store
 
@@ -28,7 +40,9 @@ Default market, Madhapur circle at an average-kitchen level: 6 kitchens, about 4
 
 | Input | Value | Source |
 |---|---|---|
-| Radius | about 1 km | Swish, Sep 2026 |
+| Radius | about 1 km reported; kitchens about 2 km apart | Swish, Sep 2026; Bain Capital Ventures |
+| Central prep | part of the model | Bain Capital Ventures |
+| Central kitchen inputs | 350 g bases an order, 15% buffer, 600 kg van, 75 min chilled limit, ₹2,800 van-day, ₹12/km, 8,000 kg/day | assumption |
 | Prep, on time | prep under 4 min, 80%+ under 15 min | Swish blog, Sep 2026 |
 | Kitchen size | mature about 800 a day, average about 550 | Inc42, Sep 2026 |
 | Car speed | 17.2 km/h am rush, 15.2 pm, 18.4 off-peak | TomTom Traffic Index 2025, Hyderabad |

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Swish Hyderabad kitchen planner</title>
-<meta name="claude:search" content="A kitchen launch planner for Swish, 10-minute food delivery, entering Hyderabad. Pick areas such as Madhapur, HITEC City, Gachibowli or KPHB Colony: the tool places micro-kitchens on a 1 km radius, simulates every order through the hot line, fryer, cold and drinks stations, the counter, riders based at the kitchen, the ride and the gate, and shows the share delivered in 10 and 15 minutes, why orders run late, a stress test, and the cooks, riders, shifts and rider cost per order.">
+<meta name="claude:search" content="A kitchen launch planner for Swish, 10-minute food delivery, entering Hyderabad, with a delivery radius from 1 to 3 km and central kitchens that feed the neighbourhood kitchens by van. Pick areas such as Madhapur, HITEC City, Gachibowli or KPHB Colony: the tool places micro-kitchens on a 1 km radius, simulates every order through the hot line, fryer, cold and drinks stations, the counter, riders based at the kitchen, the ride and the gate, and shows the share delivered in 10 and 15 minutes, why orders run late, a stress test, and the cooks, riders, shifts and rider cost per order.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -148,6 +148,16 @@ tbody.click tr{cursor:pointer}tbody.click tr:hover,tbody.click tr[aria-current=t
 .leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .hl .o{}
 @media (max-width:700px){.hl .o{visibility:hidden}}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:8px 14px;margin:16px 0 0;align-items:end}
+.ctl .l{display:block;font:500 11px/16px var(--sans);letter-spacing:.06em;color:var(--ink-tertiary);margin:0 0 4px}
+.seg{display:inline-flex;border:1px solid var(--border-moderate);border-radius:8px;overflow:hidden;background:var(--surface-card)}
+.seg button{all:unset;cursor:pointer;white-space:nowrap;padding:0 11px;min-height:32px;line-height:32px;font:500 13px/32px var(--mono);color:var(--ink-secondary);border-left:1px solid var(--border-subtle)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--brand-primary);color:var(--ink-inverse)}
+.seg button:focus-visible{outline:2px solid var(--brand-primary);outline-offset:-2px}
+.ck{display:inline-block;width:34px;height:26px;border-radius:6px;background:var(--ink-primary);border:3px solid var(--surface-card);box-shadow:0 2px 8px rgba(15,15,15,.3);color:var(--surface-card);font:600 11px/20px var(--mono);text-align:center}
+.sum button.wide{grid-column:1/-1}
+.tabs button{flex:1 0 auto;padding:0 5px}
 .note-warn{font-size:12px;line-height:18px;color:var(--ink-secondary);background:var(--surface-page);border:1px solid var(--border-subtle);border-radius:8px;padding:8px 10px;margin:12px 0 0}
 </style>
 
@@ -156,13 +166,18 @@ tbody.click tr{cursor:pointer}tbody.click tr:hover,tbody.click tr[aria-current=t
  <header class="head">
   <p class="eyebrow">SWISH · HYDERABAD ENTRY · KITCHEN PLANNER</p>
   <h1>How many Hyderabad orders reach the door in 10 minutes?</h1>
-  <p>Pick the areas. Kitchens go where the most orders sit within 1 km. Every order is run through the stations, the counter, the rider and the gate, so you see the share in 10 minutes, the share in 15, and the cooks and riders it takes.</p>
+  <p>Pick the areas and the radius. Neighbourhood kitchens go where the most orders sit within reach, and a central kitchen cooks their bases. Every order is run through the stations, the counter, the rider and the gate, so you see the share in 10 minutes, the share in 15, and what it takes.</p>
+  <div class="ctl">
+   <div><span class="l">DELIVERY RADIUS, KM</span><div class="seg" id="radSeg" role="group" aria-label="Delivery radius"></div></div>
+   <div><span class="l">CENTRAL KITCHENS</span><div class="seg" id="ckSeg" role="group" aria-label="Central kitchens"></div></div>
+  </div>
   <div class="sum" id="sum"></div>
  </header>
 
  <nav class="tabs" role="tablist" aria-label="Sections">
   <button type="button" role="tab" data-t="market" aria-selected="true">Market</button>
   <button type="button" role="tab" data-t="kitchens" aria-selected="false">Kitchens</button>
+  <button type="button" role="tab" data-t="supply" aria-selected="false">Supply</button>
   <button type="button" role="tab" data-t="clock" aria-selected="false">Clock</button>
   <button type="button" role="tab" data-t="crew" aria-selected="false">Crew</button>
   <button type="button" role="tab" data-t="stress" aria-selected="false">Stress</button>
@@ -201,7 +216,30 @@ tbody.click tr{cursor:pointer}tbody.click tr:hover,tbody.click tr[aria-current=t
   <section class="card">
    <h2>Reach</h2>
    <table><thead><tr><th></th><th class="n">km²</th><th class="n">Orders</th></tr></thead><tbody id="reachT"></tbody></table>
-   <p class="read"><b>Read:</b> a kitchen serves streets within 1 km in a straight line. By road that is about 1.4 km on average. Lakes, rail lines and walled campuses make some streets much further.</p>
+   <p class="read" id="reachNote"></p>
+  </section>
+ </div>
+
+ <div class="pane" data-p="supply" role="tabpanel" hidden>
+  <section class="card">
+   <h2>Central kitchen</h2>
+   <div class="scroll"><table><thead><tr><th>Kitchen</th><th class="n">Feeds</th><th class="n">kg a day</th><th class="n" title="Share of what it can cook a day">Busy</th></tr></thead><tbody id="ckT"></tbody></table></div>
+   <p class="read"><b>Read:</b> the central kitchen cooks the bases: gravies, marinated proteins, doughs and sauces. Neighbourhood kitchens only finish and assemble, which is how prep stays under 4 minutes. It sits on a road in a low-density block (floor area stands in for rent), where the van-km to its kitchens, weighted by orders, is lowest. Tap "Move a kitchen" on the Kitchens tab to try another spot.</p>
+  </section>
+  <section class="card">
+   <h2>Van runs</h2>
+   <div class="scroll"><table><thead><tr><th>Leaves</th><th class="n">Vans</th><th class="n">kg</th><th class="n">Last drop</th><th class="n" title="Longest time from the central kitchen to a drop">Longest</th></tr></thead><tbody id="runT"></tbody></table></div>
+   <dl class="kv" id="vanKv"></dl>
+   <p class="read" id="vanNote"></p>
+  </section>
+  <section class="card">
+   <h2>Sold out</h2>
+   <div class="fields">
+    <label>Vans leave at<select id="deps"><option value="5,14">05:00 and 14:00</option><option value="5,10,16">05:00, 10:00, 16:00</option><option value="5,9,13,17">05:00, 09:00, 13:00, 17:00</option></select></label>
+    <label>Send above forecast<select id="buffer"><option value="0.05">5%</option><option value="0.15">15%</option><option value="0.25">25%</option><option value="0.4">40%</option></select></label>
+   </div>
+   <table style="margin-top:10px"><thead><tr><th>Stock from the van at</th><th class="n">Orders</th><th class="n">Sold out</th></tr></thead><tbody id="soldT"></tbody></table>
+   <p class="read"><b>Read:</b> each van brings the next window's forecast plus the buffer. Rain, a match or a lunch rush the forecast did not see eats the buffer, and the dish goes grey in the app. A bigger buffer sells out less and throws away more at close.</p>
   </section>
  </div>
 
@@ -244,7 +282,7 @@ tbody.click tr{cursor:pointer}tbody.click tr:hover,tbody.click tr[aria-current=t
    <h2>What breaks it</h2>
    <p class="read" style="margin:0 0 10px">Each case changes one thing and keeps today's crew. Tap one to see it on the map.</p>
    <div class="chips" id="cases" role="group" aria-label="Case"></div>
-   <div class="row"><button class="btn" id="caseBtn" type="button">Compare all nine</button></div>
+   <div class="row"><button class="btn" id="caseBtn" type="button">Compare all ten</button></div>
    <div id="caseT" style="margin-top:10px"></div>
   </section>
  </div>
@@ -267,8 +305,9 @@ tbody.click tr{cursor:pointer}tbody.click tr:hover,tbody.click tr[aria-current=t
    <dl class="defs">
     <dt>On time</dt><dd>30 simulated days. Every order is timed from tap to door: accept, stations, pack, counter, rider, ride, gate and lift.</dd>
     <dt>The promise</dt><dd>10 minutes is the promise. Swish reports more than 80% of orders under 15 minutes and average prep under 4 minutes (Swish, Sep 2026).</dd>
-    <dt>Radius</dt><dd>About 1 km per kitchen (Swish, Sep 2026). Road distance uses the OpenStreetMap network around each street, by direction.</dd>
-    <dt>Demand</dt><dd>OpenStreetMap building floor area, homes and offices apart. Level 1.0 puts a busy 1 km disc (top 3% in the city) at about 800 orders a day, what a mature Swish kitchen does (Inc42, Sep 2026). Swish averages about 550. A kitchen takes up to 1,000 a day; past that, a second kitchen opens next door. Where OpenStreetMap misses buildings, mostly the old city and the east, demand reads low.</dd>
+    <dt>Radius</dt><dd>Set at the top, 1 to 3 km. Swish reports about 1 km (Sep 2026); Bain Capital Ventures describes its kitchens as about 2 km apart. Demand per street stays the same when the radius changes: a wider radius adds streets and minutes, not orders per street. Road distance uses the OpenStreetMap network around each street, by direction.</dd>
+    <dt>Central kitchen</dt><dd>Centralized prep is part of the Swish model (Bain Capital Ventures). Assumed: vans leave at 05:00, 10:00 and 16:00, each loads the next window's forecast plus 15% at 350 g of bases an order, drops nearest-first, carries up to 600 kg and takes no stop it would reach after 75 minutes. A van and driver cost ₹2,800 a day plus ₹12 a km. One central kitchen cooks up to 8,000 kg a day.</dd>
+    <dt>Demand</dt><dd>OpenStreetMap building floor area, homes and offices apart. Level 1.0 puts a busy 1 km disc (top 3% in the city, whatever the radius) at about 800 orders a day, what a mature Swish kitchen does (Inc42, Sep 2026). Swish averages about 550. A kitchen takes up to 1,000 a day; past that, a second kitchen opens next door. Where OpenStreetMap misses buildings, mostly the old city and the east, demand reads low.</dd>
     <dt>Day shape</dt><dd>Assumed: lunch and dinner peaks, a teatime bump and a late-night tail to 02:00. Swish says lunch and dinner now lead its orders (Sep 2026).</dd>
     <dt>Traffic</dt><dd>TomTom Traffic Index 2025, Hyderabad: 17.2 km/h in the morning rush, 15.2 in the evening, 18.4 off-peak, for cars. Bikes are set 1.3 times faster.</dd>
     <dt>Rain</dt><dd>Rainy days by month for Hyderabad (Weather Spark), as afternoon and evening spells.</dd>
@@ -307,14 +346,15 @@ const fmt=(x,d=0)=>x==null||!isFinite(x)?'—':Number(x).toLocaleString('en-IN',
 const pct=(x,d=0)=>x==null||!isFinite(x)?'—':fmt(x*100,d)+'%';
 const hh=h=>String(h%24).padStart(2,'0')+':00';
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const CASES=[['plan','Plan',{}],['weekend','Weekend',{},{weekend:true}],['lunch','Office lunch rush',{lunchX:1.4}],['cook','A cook short',{slotOut:{hot:1}}],['riders','Riders absent',{ridersOut:0.2}],['rain','Evening downpour',{rainAll:{from:18,to:22,kind:'heavy'}}],['match','Match night',{spike:{from:20,to:24,x:1.6}}],['new','New kitchen team',{slowX:1.25}],['worst','Worst day',{lunchX:1.4,slotOut:{hot:1},ridersOut:0.2,rainAll:{from:18,to:22,kind:'heavy'},spike:{from:20,to:24,x:1.6},slowX:1.25}]];
-const CASE_TXT={plan:'the launch month, normal rain',weekend:'offices quiet, homes busy',lunch:'40% more orders 12:00 to 15:00',cook:'one hot-line cook out',riders:'1 in 5 riders absent',rain:'heavy rain 18:00 to 22:00',match:'60% more orders 20:00 to 00:00',new:'cooking, riding and the door 25% slower',worst:'all of these at once'};
+const CASES=[['plan','Plan',{}],['weekend','Weekend',{},{weekend:true}],['lunch','Office lunch rush',{lunchX:1.4}],['cook','A cook short',{slotOut:{hot:1}}],['riders','Riders absent',{ridersOut:0.2}],['rain','Evening downpour',{rainAll:{from:18,to:22,kind:'heavy'}}],['match','Match night',{spike:{from:20,to:24,x:1.6}}],['new','New kitchen team',{slowX:1.25}],['van','Van runs late',{ckLate:{run:1,min:90}}],['worst','Worst day',{lunchX:1.4,slotOut:{hot:1},ridersOut:0.2,rainAll:{from:18,to:22,kind:'heavy'},spike:{from:20,to:24,x:1.6},slowX:1.25,ckLate:{run:1,min:90}}]];
+const CASE_TXT={plan:'the launch month, normal rain',weekend:'offices quiet, homes busy',lunch:'40% more orders 12:00 to 15:00',cook:'one hot-line cook out',riders:'1 in 5 riders absent',rain:'heavy rain 18:00 to 22:00',match:'60% more orders 20:00 to 00:00',new:'cooking, riding and the door 25% slower',van:'the second van reaches 90 minutes late',worst:'all of these at once'};
 const CAUSE_L={kitchen:'Kitchen queue',riders:'Waiting for a rider',rain:'Rain',distance:'Distance and the gate'};
-const TAB_VIEW={market:'demand',kitchens:'kit',clock:'mins',crew:'mins',stress:'mins'};
+const TAB_VIEW={market:'demand',kitchens:'kit',supply:'kit',clock:'mins',crew:'mins',stress:'mins'};
 const D0=M.DEFAULTS;
-let S={areas:['c:Madhapur'],P:{level:0.7,month:D0.month,riders:D0.riders,roster:null,slots:{...D0.slots},batch:{...D0.batch},throttle:D0.throttle,svc:JSON.parse(JSON.stringify(D0.svc)),pack:[...D0.pack],handover:D0.handover,twoWheeler:D0.twoWheeler,rainDemand:D0.rainDemand},kN:null,case:'plan',sites:null};
+let S={areas:['c:Madhapur'],nCK:1,central:null,P:{radiusKm:2,ck:{...D0.ck},level:0.7,month:D0.month,riders:D0.riders,roster:null,slots:{...D0.slots},batch:{...D0.batch},throttle:D0.throttle,svc:JSON.parse(JSON.stringify(D0.svc)),pack:[...D0.pack],handover:D0.handover,twoWheeler:D0.twoWheeler,rainDemand:D0.rainDemand},kN:null,case:'plan',sites:null};
 let app,g,mcells=[],own=new Map(),RES=null,CREW=null,CAUSE=null,CASE_RES=null,view='demand',hour=null,ready=false,tab='market',moving=false,selCell=null;
-let hexLayer,kitL=null,circL=null,routeL=null,AREAS=[];
+let hexLayer,kitL=null,circL=null,routeL=null,vanL=null,AREAS=[],PLAN=null;
+const R=()=>fmt(S.P.radiusKm,S.P.radiusKm%1?1:0);
 
 // ---------- panel wiring ----------
 $('month').innerHTML=MONTHS.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
@@ -335,21 +375,28 @@ function paintInputs(){
  for(const i of document.querySelectorAll('[data-s]')){i.value=S.P.slots[i.dataset.s];i.disabled=!!CREW;}
  for(const i of document.querySelectorAll('[data-k]'))i.value=getK(S.P,i.dataset.k);
  $('flatBtn').hidden=!CREW;
- $('levelNote').textContent=S.P.level>=1?'A mature kitchen on a busy 1 km does about 800 orders a day.':S.P.level>=0.7?'Swish kitchens average about 550 orders a day. This sets the market there.':'New markets start low and need discounts to build habit. This is about 40% of a mature kitchen.';
+ $('radSeg').innerHTML=[1,1.5,2,2.5,3].map(v=>`<button type="button" data-r="${v}" aria-pressed="${v===S.P.radiusKm}" aria-label="${v} km">${v}</button>`).join('');
+ $('ckSeg').innerHTML=[1,2,3].map(v=>`<button type="button" data-n="${v}" aria-pressed="${v===S.nCK}">${v}</button>`).join('');
+ $('deps').value=S.P.ck.deps.join(',');$('buffer').value=String(S.P.ck.buffer);
+ $('levelNote').textContent=S.P.level>=1?'A mature kitchen on a busy 1 km disc does about 800 orders a day.':S.P.level>=0.7?'Swish kitchens average about 550 orders a day. This sets the market there.':'New markets start low and need discounts to build habit. This is about 40% of a mature kitchen.';
 }
 for(const i of document.querySelectorAll('[data-k]'))i.addEventListener('change',e=>{const v=Math.max(0,Number(e.target.value)||0);setK(S.P,e.target.dataset.k,v);CASE_RES=null;recompute();});
 for(const i of document.querySelectorAll('[data-s]'))i.addEventListener('change',e=>{S.P.slots[e.target.dataset.s]=Math.max(0,Math.round(+e.target.value||0));CASE_RES=null;recompute();});
-$('level').addEventListener('change',e=>{S.P.level=+e.target.value;S.sites=null;CREW=null;S.P.roster=null;CASE_RES=null;market();});
-$('kN').addEventListener('change',e=>{S.kN=e.target.value?+e.target.value:null;S.sites=null;CREW=null;S.P.roster=null;CASE_RES=null;market();});
+$('level').addEventListener('change',e=>{S.P.level=+e.target.value;S.sites=null;S.central=null;CREW=null;S.P.roster=null;CASE_RES=null;market();});
+$('kN').addEventListener('change',e=>{S.kN=e.target.value?+e.target.value:null;S.sites=null;S.central=null;CREW=null;S.P.roster=null;CASE_RES=null;market();});
 $('month').addEventListener('change',e=>{S.P.month=+e.target.value;CASE_RES=null;recompute();});
 $('throttle').addEventListener('change',e=>{S.P.throttle=+e.target.value;CASE_RES=null;recompute();});
 $('riders').addEventListener('change',e=>{S.P.riders=Math.max(0,Math.round(+e.target.value||0));CASE_RES=null;recompute();});
 $('batch').addEventListener('change',e=>{S.P.batch={...S.P.batch,on:e.target.value==='1'};CASE_RES=null;recompute();});
-$('areas').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||S.areas.length<2)return;S.areas=S.areas.filter(a=>a!==b.dataset.a);S.sites=null;CREW=null;CASE_RES=null;market();});
+$('areas').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||S.areas.length<2)return;S.areas=S.areas.filter(a=>a!==b.dataset.a);S.sites=null;S.central=null;CREW=null;CASE_RES=null;market();});
 $('q').addEventListener('input',()=>{const q=$('q').value.toLowerCase().trim();if(q.length<2){$('res').innerHTML='';return;}
  $('res').innerHTML=AREAS.filter(a=>a.slice(2).toLowerCase().includes(q)&&!S.areas.includes(a)).sort((x,y)=>(x[0]==='c'?0:1)-(y[0]==='c'?0:1)).slice(0,8).map(a=>`<li><button type="button" data-a="${esc(a)}">${esc(lab(a))}</button></li>`).join('');});
-$('res').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;S.areas.push(b.dataset.a);$('q').value='';$('res').innerHTML='';S.sites=null;CREW=null;CASE_RES=null;market();});
-$('bestBtn').addEventListener('click',()=>{S.sites=null;CREW=null;S.P.roster=null;CASE_RES=null;market();});
+$('res').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;S.areas.push(b.dataset.a);$('q').value='';$('res').innerHTML='';S.sites=null;S.central=null;CREW=null;CASE_RES=null;market();});
+$('radSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b||+b.dataset.r===S.P.radiusKm)return;S.P.radiusKm=+b.dataset.r;S.sites=null;S.central=null;CREW=null;S.P.roster=null;CASE_RES=null;market();});
+$('ckSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b||!ready||!S.sites)return;S.nCK=+b.dataset.n;const p=P();S.central=M.placeCentral(g,S.sites,p,S.nCK,M.siteHours(g,S.sites,own,p));CASE_RES=null;paintInputs();recompute(true);});
+$('deps').addEventListener('change',e=>{S.P.ck={...S.P.ck,deps:e.target.value.split(',').map(Number)};CASE_RES=null;recompute(true);});
+$('buffer').addEventListener('change',e=>{S.P.ck={...S.P.ck,buffer:+e.target.value};CASE_RES=null;recompute(true);});
+$('bestBtn').addEventListener('click',()=>{S.sites=null;S.central=null;CREW=null;S.P.roster=null;CASE_RES=null;market();});
 $('moveBtn').addEventListener('click',()=>{moving=!moving;$('moveBtn').classList.toggle('on',moving);$('moveBtn').textContent=moving?'Tap a kitchen, then a street':'Move a kitchen';$('stage').classList.toggle('moving',moving);mvSel=null;});
 $('sizeBtn').addEventListener('click',()=>{S.flat=false;sizeCrew();});
 $('flatBtn').addEventListener('click',()=>{CREW=null;S.flat=true;S.P.roster=null;S.P.slots={...D0.slots};CASE_RES=null;paintInputs();recompute(true);});
@@ -378,7 +425,8 @@ function init(a){
 const lab=a=>a[0]==='c'?a.slice(2)+' circle':a.slice(2);
 const inArea=c=>S.areas.some(a=>a[0]==='c'?c.circle===a.slice(2):c.area===a.slice(2));
 function busy(fn){$('busy').style.display='grid';setTimeout(()=>{try{fn();}finally{$('busy').style.display='none';}},30);}
-function P(){const c=CASES.find(x=>x[0]===S.case);return M.merge(D0,{...S.P,...(c[3]||{})});}
+function P(pp){const c=CASES.find(x=>x[0]===S.case);return M.merge(D0,{...S.P,central:S.central,...(pp===undefined?(c[3]||{}):pp)});}
+function withPlan(p){p.plan=S.central&&S.central.length?M.supplyPlan(g,S.sites,own,p):null;return p;}
 function mod(){return CASES.find(x=>x[0]===S.case)[2];}
 function market(){
  if(!ready)return;
@@ -386,6 +434,7 @@ function market(){
   const p=P();mcells=M.market(g,inArea,p);
   if(!S.sites){S.sites=M.placeKitchens(g,mcells,p,S.kN);if(!S.sites.length&&mcells.length)S.sites=M.placeKitchens(g,mcells,p,1);}
   own=M.assign(g,S.sites,mcells,p);
+  if(!S.central)S.central=M.placeCentral(g,S.sites,p,S.nCK,M.siteHours(g,S.sites,own,p));
   const pts=mcells.map(c=>[c.lat,c.lon]);if(pts.length)setTimeout(()=>{app.map.invalidateSize();app.map.fitBounds(L.latLngBounds(pts),{padding:[40,40],maxZoom:15});},300);
   selCell=null;paintInputs();compute();
   if(!CREW&&!S.flat)sizeCrew();
@@ -394,7 +443,7 @@ function market(){
 let timer=null;
 function recompute(now){if(!ready||!S.sites)return;clearTimeout(timer);const go=()=>busy(()=>compute());if(now)go();else timer=setTimeout(go,200);}
 function compute(){
- const p=P();own=M.assign(g,S.sites,mcells,p);
+ const p=P();own=M.assign(g,S.sites,mcells,p);withPlan(p);
  RES=M.run(g,S.sites,own,p,mod());
  renderAll();askCauses(p);
 }
@@ -430,15 +479,17 @@ function causeTop(){if(!CAUSE)return null;return Object.keys(CAUSE_L).map(k=>[k,
 function paintSummary(){
  const d=RES.day,ct=causeTop(),k=S.sites.length;
  const crew=CREW?{r:CREW.reduce((s,c)=>s+Math.max(...c.roster),0),p:CREW.reduce((s,c)=>s+c.payroll,0)}:null;
+ const pl=PLAN;
  $('sum').innerHTML=[
   ['clock','mins','IN 10 MINUTES',pct(d.on10),`of orders. Typical order ${fmt(d.med,1)} min.`,0],
   ['clock','on15','IN 15 MINUTES',pct(d.on15),d.on15>=.8?'clears the 80% Swish reports.':'below the 80% Swish reports.',0],
   ['kitchens','kit','KITCHENS',`${k} · ${fmt(RES.ordersDay)}`,`kitchens · orders a day. ${pct(1-d.lost)} of them taken.`,1],
-  ['crew',null,'MISSES 10 MIN FROM',ct?CAUSE_L[ct[0]]:'…',ct?`${fmt(ct[1]*100,0)} of the ${fmt(CAUSE.total*100,0)} points late.`:'working it out',1]
- ].map(([t,v,l,b,s,wd])=>`<button type="button" data-t="${t}"${v?` data-v="${v}"`:''}><span class="l">${l}</span><b${wd?' class="w"':''}>${esc(b)}</b><span class="s">${esc(s)}</span></button>`).join('');
+  ['supply','kit','CENTRAL KITCHEN',pl?`${pl.cks.length} · ${pl.vans} van${pl.vans===1?'':'s'}`:'—',pl?`₹${fmt(pl.perOrder,1)} an order to supply. ${pct(d.soldOut,1)} sold out.`:'',1],
+  ['crew',null,'MISSES 10 MIN FROM',ct?CAUSE_L[ct[0]]:'…',ct?`${fmt(ct[1]*100,0)} of the ${fmt(CAUSE.total*100,0)} points late.`:'working it out',1,1]
+ ].map(([t,v,l,b,s,wd,wide])=>`<button type="button"${wide?' class="wide"':''} data-t="${t}"${v?` data-v="${v}"`:''}><span class="l">${l}</span><b${wd?' class="w"':''}>${esc(b)}</b><span class="s">${esc(s)}</span></button>`).join('');
 }
 function renderAll(){
- if(!RES)return;cellOrders();const p=RES.P;
+ if(!RES)return;cellOrders();const p=RES.P;PLAN=RES.plan||null;
  paintSummary();
  // meals
  const blocks=[['Breakfast',0,3],['Mid-morning',3,5],['Lunch',5,8],['Teatime',8,11],['Dinner',11,15],['Late night',15,19]];
@@ -452,10 +503,12 @@ function renderAll(){
  $('hotT').innerHTML=[...mic.entries()].sort((a,b)=>b[1].n-a[1].n).slice(0,6).map(([k,x])=>`<tr data-i="${x.ci}"><td>${esc(k)}</td><td class="n">${fmt(x.n)}</td><td class="n">${pct(x.w/(x.n||1))}</td></tr>`).join('');
  // kitchens
  $('kitT').innerHTML=RES.kit.map((k,j)=>{const s=S.sites[j],c=g.cells[s.cell];return `<tr data-k="${j}"><td><b style="font-weight:500">${s.id}</b> <span class="cap">${esc(c.micro||c.area)}</span></td><td class="n">${fmt(k.ordersDay)}</td><td class="n">${pct(k.on10)}</td><td class="n">${pct(k.on15)}</td><td class="n">${fmt(k.med,1)}m</td></tr>`;}).join('');
- const auto=!S.kN;$('kitNote').textContent=auto?`Placed for you: each kitchen takes the 1 km with the most orders left, and placing stops when the next one would get under ${D0.minOrders} a day.`:`${S.kN} kitchens, placed where the most orders sit.`;
+ const auto=!S.kN;$('kitNote').textContent=auto?`Placed for you: each kitchen takes the ${R()} km disc with the most orders left, up to ${fmt(D0.kitchenCap)} a day,, and placing stops when the next one would get under ${D0.minOrders} a day.`:`${S.kN} kitchens, placed where the most orders sit.`;
+ $('reachNote').innerHTML=`<b>Read:</b> a kitchen serves streets within ${R()} km in a straight line. By road that is about 1.4 times further. Lakes, rail lines and walled campuses make some streets much further, and a wider radius buys orders with minutes.`;
+ paintSupply();
  const kmArea=n=>fmt(n*0.105,1);const inR=mcells.filter(c=>own.has(c.i)),outR=mcells.filter(c=>!own.has(c.i));
  const potDay=cs=>cs.reduce((s,c)=>s+M.cellDayW(g,c,p)*g.k800*p.level,0);
- $('reachT').innerHTML=[['Streets with orders in the areas',kmArea(mcells.length),fmt(potDay(mcells))],['Within 1 km of a kitchen',kmArea(inR.length),fmt(potDay(inR))],['Out of range',kmArea(outR.length),fmt(potDay(outR))]].map(([a,b,c])=>`<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td></tr>`).join('');
+ $('reachT').innerHTML=[['Streets with orders in the areas',kmArea(mcells.length),fmt(potDay(mcells))],[`Within ${R()} km of a kitchen`,kmArea(inR.length),fmt(potDay(inR))],['Out of range',kmArea(outR.length),fmt(potDay(outR))]].map(([a,b,c])=>`<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td></tr>`).join('');
  // distance
  const bands=[[0,0.8,'Under 0.8 km'],[0.8,1.2,'0.8 to 1.2 km'],[1.2,1.6,'1.2 to 1.6 km'],[1.6,9,'Over 1.6 km']];
  const live=RES.all.filter(o=>!o.lost&&o.T!=null);
@@ -465,6 +518,18 @@ function renderAll(){
  const rc=CREW?null:S.P.riders;
  $('crewNote').textContent=CREW?'Using the sized crew below.':`Flat crew: ${S.P.riders} riders and ${S.P.slots.hot+S.P.slots.fry+S.P.slots.cold+S.P.slots.bev} station slots in every kitchen, all day. Size it to get them by kitchen and hour.`;
  paintCrew();paintHours();paintStrip();paintWalk();draw();inspect();
+}
+function paintSupply(){
+ const pl=PLAN;if(!pl){$('ckT').innerHTML='';$('runT').innerHTML='';$('vanKv').innerHTML='';$('soldT').innerHTML='';return;}
+ const nm=c=>{const x=g.cells[c.cell];return x.area||x.micro||'';};
+ $('ckT').innerHTML=pl.cks.map(c=>`<tr><td><b style="font-weight:500">${c.id}</b> <span class="cap">${esc(nm(c))}</span></td><td class="n">${c.sats.length}</td><td class="n">${fmt(c.kgDay)}</td><td class="n">${pct(c.util)}</td></tr>`).join('');
+ const hm=h=>String(Math.floor(h)%24).padStart(2,'0')+':'+String(Math.round((h%1)*60)%60).padStart(2,'0');
+ $('runT').innerHTML=pl.runs.map(r=>{const st=[].concat(...r.vans.map(v=>v.stops)),last=Math.max(...st.map(x=>x.arr)),lg=Math.max(...st.map(x=>(x.arr-r.dep)*60));return `<tr><td class="num">${hh(r.dep)}</td><td class="n">${r.vans.length}</td><td class="n">${fmt(r.vans.reduce((a,v)=>a+v.kg,0))}</td><td class="n">${hm(last)}</td><td class="n">${fmt(lg)}m</td></tr>`;}).join('');
+ $('vanKv').innerHTML=`<dt>Vans on the road at the busiest run</dt><dd>${pl.vans}</dd><dt>Van-km a day</dt><dd>${fmt(pl.kmDay)}</dd><dt>Supply cost a day</dt><dd>₹${fmt(pl.costDay)}</dd><dt>Supply cost an order</dt><dd>₹${fmt(pl.perOrder,1)}</dd>`;
+ $('vanNote').innerHTML=pl.far.length?`<b>Too far:</b> ${pl.far.join(', ')} ${pl.far.length===1?'is':'are'} more than ${RES.P.ck.maxTransitMin} minutes from the central kitchen. Add a second central kitchen or move it closer.`:`<b>Read:</b> every kitchen gets its bases within ${fmt(pl.maxTransit)} minutes of the van leaving. A van takes the nearest kitchen next, until it is full, its run would pass ${RES.P.ck.windowMin/60} hours, or the next drop would pass ${RES.P.ck.maxTransitMin} minutes.`;
+ const idle=pl.cks.filter(c=>c.util<0.15);if(idle.length&&pl.cks.length>1)$('vanNote').innerHTML+=` <b>Idle:</b> ${idle.map(c=>`${c.id} cooks ${pct(c.util)} of what it can`).join(', ')}. ${pl.cks.length-idle.length===1?'One central kitchen covers this market.':'Fewer central kitchens cover this market.'}`;
+ const live=RES.all,rows=pl.win.map((w,j)=>{const x=live.filter(o=>{const h=RES.P.open+o.t/60;return h>=w[0]&&h<w[1];});return [pl.runs[j].dep,w,x.length/RES.P.days,x.length?x.filter(o=>o.soldOut).length/x.length:0];});
+ $('soldT').innerHTML=rows.map(([d,w,n,so])=>`<tr><td>${hh(d)} van · ${hh(w[0])} to ${hh(w[1])}</td><td class="n">${fmt(n)}</td><td class="n">${pct(so,1)}</td></tr>`).join('');
 }
 function paintCauses(){
  if(!CAUSE)return;const rows=Object.keys(CAUSE_L).map(k=>[k,CAUSE[k]]).sort((a,b)=>b[1]-a[1]),mx=Math.max(...rows.map(r=>r[1]),.001);
@@ -502,7 +567,7 @@ $('kitT').addEventListener('click',e=>{const r=e.target.closest('tr[data-k]');if
 // ---------- crew and cases ----------
 function sizeCrew(){
  $('sizeBtn').disabled=true;$('sizeBtn').textContent='Sizing, about 10 seconds…';
- const p=P();CREW=null;const sid=S.sites;$('crewNote').textContent='Sizing the crew for each kitchen. The numbers above use a flat crew until it is done.';
+ const p=P();withPlan(p);CREW=null;const sid=S.sites;$('crewNote').textContent='Sizing the crew for each kitchen. The numbers above use a flat crew until it is done.';
  job('size',p,{},()=>M.sizeCrew(g,S.sites,own,p)).then(C=>{
   if(sid!==S.sites){$('sizeBtn').disabled=false;$('sizeBtn').textContent='Size the crew';return;}
   CREW=C;for(const c of C){const K=S.sites.find(s=>s.id===c.id);if(K)K.orders=c.orders;}
@@ -522,9 +587,9 @@ function causesSized(p,md){
 function mergeRuns(parts,p){
  const all=[].concat(...parts.map(r=>r.all));const Pm=parts[0].P;
  const st=list=>{const live=list.filter(o=>!o.lost&&o.T!=null),T=live.map(o=>o.T).sort((a,b)=>a-b),q=x=>T.length?T[Math.min(T.length-1,Math.floor(x*T.length))]:null,avg=k=>live.reduce((s,o)=>s+(o[k]||0),0)/(live.length||1);
-  return {n:list.length,live:live.length,lost:list.length?1-live.length/list.length:0,on10:live.length?live.filter(o=>o.T<=10).length/live.length:null,on15:live.length?live.filter(o=>o.T<=15).length/live.length:null,med:q(.5),p90:q(.9),batched:live.length?live.filter(o=>o.batched).length/live.length:0,parts:live.length?{stWait:avg('stWait'),prep:avg('prep'),pack:Pm.pack[0],hand:avg('hand'),riderWait:avg('riderWait'),ride:avg('ride'),door:avg('door')}:null};};
+  return {n:list.length,live:live.length,lost:list.length?1-live.length/list.length:0,soldOut:list.length?list.filter(o=>o.soldOut).length/list.length:0,on10:live.length?live.filter(o=>o.T<=10).length/live.length:null,on15:live.length?live.filter(o=>o.T<=15).length/live.length:null,med:q(.5),p90:q(.9),batched:live.length?live.filter(o=>o.batched).length/live.length:0,parts:live.length?{stWait:avg('stWait'),prep:avg('prep'),pack:Pm.pack[0],hand:avg('hand'),riderWait:avg('riderWait'),ride:avg('ride'),door:avg('door')}:null};};
  const hours=Pm.hourW.map((_,k)=>{const s=st(all.filter(o=>o.k===k));s.h=Pm.open+k;s.orders=s.n/Pm.days;return s;});
- return {P:Pm,day:st(all),hours,kit:parts.map((r,j)=>({...r.kit[0]})),all,ordersDay:all.length/Pm.days};
+ return {P:Pm,day:st(all),hours,kit:parts.map((r,j)=>({...r.kit[0]})),all,ordersDay:all.length/Pm.days,plan:p.plan||parts[0].plan};
 }
 function paintCaseT(){
  $('caseT').innerHTML=`<table><thead><tr><th>Case</th><th class="n">10 min</th><th class="n">15 min</th><th class="n">Turned away</th></tr></thead><tbody class="click">${CASE_RES.map(r=>`<tr data-c="${r.k}" aria-current="${r.k===S.case}"><td>${esc(r.l)}<div class="cap">${esc(CASE_TXT[r.k])}</div></td><td class="n">${pct(r.on10)}</td><td class="n">${pct(r.on15)}</td><td class="n">${pct(r.lost,1)}</td></tr>`).join('')}</tbody></table><p class="read"><b>Read:</b> with the kitchen hiding past ${RES.P.throttle||'—'} minutes, a bad day shows up as orders turned away, not only as late ones. Stress sizes are assumptions.</p>`;
@@ -533,22 +598,23 @@ $('caseT').addEventListener('click',e=>{const r=e.target.closest('tr[data-c]');i
 function runCases(){
  $('caseBtn').disabled=true;$('caseT').innerHTML='<p class="read">Running 9 cases…</p>';const out=[];let n=0;
  const step=()=>{if(n>=CASES.length){CASE_RES=out;paintCaseT();$('caseBtn').disabled=false;return;}
-  const [k,l,md,pp]=CASES[n];const p=M.merge(D0,{...S.P,...(pp||{})});const r=CREW?runSized(p,md):M.run(g,S.sites,own,p,md);
+  const [k,l,md,pp]=CASES[n];const p=withPlan(P(pp||{}));const r=CREW?runSized(p,md):M.run(g,S.sites,own,p,md);
   out.push({k,l,on10:r.day.on10,on15:r.day.on15,lost:r.day.lost});n++;setTimeout(step,10);};
  setTimeout(step,10);
 }
 // sized crew also applies to case runs and recomputes
-const _compute=compute;compute=function(){if(CREW){const p=P();own=M.assign(g,S.sites,mcells,p);RES=runSized(p,mod());renderAll();askCauses(p);}else _compute();};
+const _compute=compute;compute=function(){if(CREW){const p=P();own=M.assign(g,S.sites,mcells,p);withPlan(p);RES=runSized(p,mod());renderAll();askCauses(p);}else _compute();};
 
 // ---------- picking and moving ----------
 let mvSel=null;
 function nearestCell(lat,lon,pool){let b=null,bd=.25;for(const c of pool){const d=M.km(lat,lon,c.lat,c.lon);if(d<bd){bd=d;b=c;}}return b;}
 function pick(lat,lon){
  if(moving){
-  if(mvSel==null){let b=-1,bd=.6;S.sites.forEach((s,j)=>{const d=M.km(lat,lon,s.lat,s.lon);if(d<bd){bd=d;b=j;}});if(b>=0){mvSel=b;$('moveBtn').textContent=`Now tap where ${S.sites[b].id} should go`;}return;}
+  if(mvSel==null){let b=null,bd=.6;S.sites.forEach((s,j)=>{const d=M.km(lat,lon,s.lat,s.lon);if(d<bd){bd=d;b=['k',j];}});(S.central||[]).forEach((s,j)=>{const d=M.km(lat,lon,s.lat,s.lon);if(d<bd){bd=d;b=['c',j];}});
+   if(b){mvSel=b;$('moveBtn').textContent=`Now tap where ${(b[0]==='c'?S.central:S.sites)[b[1]].id} should go`;}return;}
   const c=nearestCell(lat,lon,g.cells.filter(x=>x.snap<=120));if(!c)return;
-  S.sites[mvSel]={...S.sites[mvSel],lat:c.lat,lon:c.lon,cell:c.i};moving=false;mvSel=null;$('moveBtn').classList.remove('on');$('moveBtn').textContent='Move a kitchen';$('stage').classList.remove('moving');
-  CREW=null;CASE_RES=null;recompute(true);return;
+  const arr=mvSel[0]==='c'?S.central:S.sites;arr[mvSel[1]]={...arr[mvSel[1]],lat:c.lat,lon:c.lon,cell:c.i};const wasCK=mvSel[0]==='c';moving=false;mvSel=null;$('moveBtn').classList.remove('on');$('moveBtn').textContent='Move a kitchen';$('stage').classList.remove('moving');
+  if(!wasCK)CREW=null;CASE_RES=null;recompute(true);return;
  }
  const c=nearestCell(lat,lon,mcells);selCell=c?c.i:null;inspect();draw();
 }
@@ -575,13 +641,17 @@ function drawHex(c2,v){
 function draw(){
  if(!ready||!RES)return;hexLayer.redraw();
  if(kitL)app.map.removeLayer(kitL);if(circL){app.map.removeLayer(circL);circL=null;}
- kitL=L.layerGroup(S.sites.map(s=>L.marker([s.lat,s.lon],{pane:'store',keyboard:false,interactive:false,icon:L.divIcon({className:'',html:`<span class="kit">${s.id.slice(1)}</span>`,iconSize:[24,24],iconAnchor:[12,12]})}))).addTo(app.map);
+ kitL=L.layerGroup(S.sites.map(s=>L.marker([s.lat,s.lon],{pane:'store',keyboard:false,interactive:false,icon:L.divIcon({className:'',html:`<span class="kit">${s.id.slice(1)}</span>`,iconSize:[24,24],iconAnchor:[12,12]})}))
+  .concat((S.central||[]).map(c=>L.marker([c.lat,c.lon],{pane:'store',keyboard:false,interactive:false,zIndexOffset:500,icon:L.divIcon({className:'',html:`<span class="ck">${c.id}</span>`,iconSize:[34,26],iconAnchor:[17,13]})})))).addTo(app.map);
+ if(vanL){app.map.removeLayer(vanL);vanL=null;}
+ if(view==='kit'&&PLAN){const big=PLAN.runs.slice().sort((a,b)=>b.vans.length-a.vans.length)[0],pc=app.pal();
+  vanL=L.layerGroup(big.vans.map(v=>{const c=S.central.find(x=>x.id===v.ck),pts=[[c.lat,c.lon]].concat(v.stops.map(st=>{const k=S.sites.find(x=>x.id===st.id);return [k.lat,k.lon];}));pts.push([c.lat,c.lon]);return L.polyline(pts,{pane:'lines',color:pc.ink||'#333',weight:2,opacity:.65,interactive:false});})).addTo(app.map);}
  if(view==='kit'){const pc=app.pal();circL=L.layerGroup(S.sites.map(s=>L.circle([s.lat,s.lon],{radius:RES.P.radiusKm*1000,pane:'lines',color:pc.brand,weight:1.5,fill:false,dashArray:'4 4',interactive:false}))).addTo(app.map);}
  const L2=(k,t)=>`<div><i style="background:var(${k})"></i>${t}</div>`,when=hour==null?'over the day':`at ${hh(hour)}`;
  $('legend').innerHTML=view==='mins'?`<b>Minutes to the door ${when}</b>${L2('--ot-1','Under 9')}${L2('--ot-2','9 to 10.5')}${L2('--ot-3','10.5 to 12')}${L2('--ot-4','12 to 14')}${L2('--ot-5','Over 14')}${L2('--surface-sunken','Out of range')}`
  :view==='on15'?`<b>In 15 minutes ${when}</b>${L2('--ot-1','95% and over')}${L2('--ot-2','90 to 94%')}${L2('--ot-3','80 to 89%')}${L2('--ot-4','60 to 79%')}${L2('--ot-5','Under 60%')}`
  :view==='demand'?`<b>Orders a day</b>${L2('--seq-700','Top 10%')}${L2('--seq-500','Next 15%')}${L2('--seq-300','Next 25%')}${L2('--seq-200','Bottom half')}${L2('--surface-sunken','Out of range')}`
- :`<b>Kitchens</b><div class="cap">${S.sites.length} kitchens. Dashed rings are the 1 km radius. Tap "Move a kitchen" to try another spot.</div>`;
+ :`<b>Kitchens</b><div class="cap">${S.sites.length} kitchens. Dashed rings are the ${R()} km radius. Lines run from the central kitchen to each kitchen it feeds. Tap "Move a kitchen" to try another spot.</div>`;
 }
 function inspect(){
  if(routeL){app.map.removeLayer(routeL);routeL=null;}
@@ -590,7 +660,7 @@ function inspect(){
  const rows=[];
  if(K){const site=g.cells[K.cell],rk=M.roadKm(g,site,c);routeL=L.polyline([[K.lat,K.lon],[c.lat,c.lon]],{pane:'hl',color:app.pal().brand,weight:2,dashArray:'3 5',opacity:.9,interactive:false}).addTo(app.map);
   rows.push(['Kitchen',`${K.id} · ${fmt(M.km(K.lat,K.lon,c.lat,c.lon),2)} km away`],['By road',`about ${fmt(rk,2)} km`],[`Ride at ${hh(hr)}`,`${fmt(rk/M.speedKmh(p,hr%24,0)*60,1)} min`]);}
- else rows.push(['Kitchen','None within 1 km']);
+ else rows.push(['Kitchen',`None within ${R()} km`]);
  rows.push(['Gate to door',`${fmt(c.doorH,1)} min home · ${fmt(c.doorW,1)} office`]);
  if(e){rows.push(['Orders a day',`${fmt(e.day,1)} · ${pct(e.work/(e.n||1))} offices`],[hour==null?'Typical, over the day':`Average at ${hh(hour)}`,e.live?`${fmt(e.T/e.live,1)} min`:'—'],['In 10 minutes',e.live?pct(e.on10/e.live):'—'],['In 15 minutes',e.live?pct(e.on15/e.live):'—']);}
  rows.push(['Buildings mapped',fmt(c.bld)]);

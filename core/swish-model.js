@@ -24,7 +24,8 @@
     workW: [.1, .1, .1, .3, .3, .5, .5, .45, .4, .4, .35, .2, .08, .08, .08, .04, .04, .04, .04],
     weekend: false, weekendWork: 0.3,
     level: 0.7,                       // demand level: 1.0 = a mature kitchen in the densest disc does ~800 a day
-    radiusKm: 1.0,                    // FACT: kitchens serve about a 1 km radius
+    radiusKm: 2.0,                    // delivery radius, set on the page (1 to 3 km). Swish reports about 1 km (FACT); Bain describes kitchens every ~2 km
+    calKm: 1.0,                       // demand is calibrated on a 1 km disc whatever the radius, so a wider radius adds streets, not orders per street
     kitchens: null,                   // null = place automatically
     minOrders: 300,                   // auto placement stops when the next kitchen would get fewer than this
     kitchenCap: 1000,                 // a kitchen absorbs at most this many orders a day; the rest is left for a neighbour (mature kitchens do ~800, FACT)
@@ -52,6 +53,20 @@
     riderDay: 900,                    // UNVERIFIED: one Swish rider interview, fixed Rs 900 a day
     shifts: [{ name: 'Breakfast and lunch', from: 7, to: 16 }, { name: 'Lunch and dinner', from: 12, to: 21 }, { name: 'Dinner and late', from: 18, to: 26 }],
     queueCap: 0.05, queueMin: 1.5,    // sizing stops when no hour has more than 5% of orders waiting 1.5+ min in a queue
+    // central kitchen: cooks the bases (gravies, marinated proteins, doughs, sauces) and sends them to the
+    // neighbourhood kitchens in chilled vans; the neighbourhood kitchen only finishes and assembles (centralized prep: FACT, Bain;
+    // every number below is an ASSUMPTION until a Swish central kitchen is measured)
+    central: null,                    // [{id, lat, lon, cell}], set by placeCentral or by hand
+    ck: {
+      deps: [5, 10, 16],              // van departures from the central kitchen, hour of day
+      kgPerOrder: 0.35,               // prepped components per order
+      buffer: 0.15,                   // stock sent above the window's forecast
+      vanKg: 600, vanKmh: 1.0,        // chilled van payload, speed vs a car
+      unloadMin: 12, windowMin: 150,  // unload at each kitchen; one van's run must finish inside this
+      maxTransitMin: 75,              // chilled bases should reach the kitchen within this
+      capKgDay: 8000,                 // what one central kitchen can cook a day
+      vanDay: 2800, fuelKm: 12,       // Rs a van a day with driver, Rs a km
+    },
   };
 
   // ---------- helpers ----------
@@ -89,7 +104,7 @@
     for (const i of idx) {
       if (W[i] < 1e-7) continue;
       const c = g.cells[i], la = Math.round(c.lat * 100), lo = Math.round(c.lon * 100); let s = 0;
-      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of B.get((la + a) + ':' + (lo + b)) || []) if (km(c.lat, c.lon, g.cells[j].lat, g.cells[j].lon) <= P.radiusKm) s += W[j];
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of B.get((la + a) + ':' + (lo + b)) || []) if (km(c.lat, c.lon, g.cells[j].lat, g.cells[j].lon) <= (P.calKm || 1)) s += W[j];
       discs.push(s);
     }
     // a mature kitchen does ~800 a day on a busy disc: anchor on the 97th percentile disc, not the single densest,
@@ -155,8 +170,85 @@
     return own;
   }
 
+
+  // ---------- central kitchen ----------
+  // expected orders by hour for each kitchen, from the streets it serves (no rain, no stress)
+  function siteHours(g, sites, own, P) {
+    const H = P.hourW.length, out = {};
+    for (const K of sites) out[K.id] = new Array(H).fill(0);
+    for (const [ci, kid] of own) { const e = out[kid]; if (!e) continue; const c = g.cells[ci]; for (let k = 0; k < H; k++) e[k] += P.hourW[k] * cellHourW(g, c, P, k) * g.k800 * P.level; }
+    return out;
+  }
+  const vanMin = (g, a, b, P, hod) => roadKm(g, a, b) / (P.carKmh[Math.floor(hod) % 24] * P.ck.vanKmh) * 60;
+  // central kitchens go where the van-km to the neighbourhood kitchens, weighted by their orders, is lowest
+  function placeCentral(g, sites, P, n, sh) {
+    n = Math.max(1, Math.min(n || 1, sites.length || 1));
+    if (!sites.length) return [];
+    const w = s => (sh && sh[s.id] ? sh[s.id].reduce((a, b) => a + b, 0) : s.orders) || 1;
+    const la = sites.map(s => s.lat), lo = sites.map(s => s.lon);
+    const box = [Math.min(...la) - 0.03, Math.max(...la) + 0.03, Math.min(...lo) - 0.03, Math.max(...lo) + 0.03];
+    // on a road, and in a low-density block: floor area per cell is the rent proxy, so the central kitchen
+    // lands on the fringe or in a light-industrial patch, not on the high street
+    if (g.rentCut == null) { const fa = g.cells.map(c => c.home + c.work).filter(v => v > 0).sort((a, b) => a - b); g.rentCut = fa[Math.floor(0.35 * fa.length)] || 0; }
+    let cand = g.cells.filter(c => c.snap <= 60 && c.home + c.work <= g.rentCut && c.lat >= box[0] && c.lat <= box[1] && c.lon >= box[2] && c.lon <= box[3]);
+    if (!cand.length) cand = g.cells.filter(c => c.snap <= 60 && c.lat >= box[0] && c.lat <= box[1] && c.lon >= box[2] && c.lon <= box[3]);
+    const best1 = grp => { let b = null, bv = Infinity; for (const c of cand) { let v = 0; for (const s of grp) v += w(s) * roadKm(g, c, g.cells[s.cell]); if (v < bv) { bv = v; b = c; } } return b; };
+    // k-medians: start spread out, then alternate assign and re-solve
+    let ctr = [g.cells[sites.slice().sort((a, b) => w(b) - w(a))[0].cell]];
+    while (ctr.length < n) { let b = null, bd = -1; for (const s of sites) { const d = Math.min(...ctr.map(c => km(c.lat, c.lon, s.lat, s.lon))); if (d > bd) { bd = d; b = s; } } ctr.push(g.cells[b.cell]); }
+    for (let it = 0; it < (n === 1 ? 1 : 5); it++) {
+      const grp = ctr.map(() => []);
+      for (const s of sites) { let bj = 0, bd = Infinity; ctr.forEach((c, j) => { const d = roadKm(g, c, g.cells[s.cell]); if (d < bd) { bd = d; bj = j; } }); grp[bj].push(s); }
+      ctr = ctr.map((c, j) => grp[j].length ? best1(grp[j]) : c);
+    }
+    return ctr.map((c, j) => ({ id: 'CK' + (j + 1), lat: c.lat, lon: c.lon, cell: c.i }));
+  }
+  // van plan: each departure loads the next window's forecast plus buffer for every kitchen, vans run
+  // nearest-next from the central kitchen, a van takes stops until it is full or its run would overrun
+  function supplyPlan(g, sites, own, P0) {
+    const P = merge(DEFAULTS, P0 || {}), C = P.central || [], ck = P.ck;
+    if (!C.length || !sites.length) return null;
+    const sh = siteHours(g, sites, own, P), H = P.hourW.length;
+    const home = {}; for (const s of sites) { let bj = 0, bd = Infinity; C.forEach((c, j) => { const d = roadKm(g, g.cells[c.cell], g.cells[s.cell]); if (d < bd) { bd = d; bj = j; } }); home[s.id] = bj; }
+    const deps = ck.deps.slice().sort((a, b) => a - b);
+    // window j runs from the open (or this van's arrival) to the next van's arrival; the last runs to close
+    const win = deps.map((d, j) => [j === 0 ? P.open : Math.max(P.open, d + 1), j < deps.length - 1 ? Math.max(P.open, deps[j + 1] + 1) : P.close]);
+    const fc = (id, j) => { const [a, b] = win[j]; let s = 0; for (let k = 0; k < H; k++) { const h = P.open + k; s += sh[id][k] * Math.max(0, Math.min(h + 1, b) - Math.max(h, a)); } return s; };
+    const runs = [], arr = {}, load = {};
+    for (const s of sites) { arr[s.id] = []; load[s.id] = []; }
+    let kmDay = 0, vansMax = 0, maxTransit = 0; const far = new Set();
+    deps.forEach((dep, j) => {
+      const vans = [];
+      C.forEach((c, cj) => {
+        let left = sites.filter(s => home[s.id] === cj);
+        const ckc = g.cells[c.cell];
+        while (left.length) {
+          let at = ckc, t = 0, kg = 0, km0 = 0; const stops = [];
+          while (left.length) {
+            let b = null, bd = Infinity; for (const s of left) { const d = roadKm(g, at, g.cells[s.cell]); if (d < bd) { bd = d; b = s; } }
+            const units = fc(b.id, j) * (1 + ck.buffer), need = units * ck.kgPerOrder;
+            const drive = vanMin(g, at, g.cells[b.cell], P, dep + t / 60), back = vanMin(g, g.cells[b.cell], ckc, P, dep + (t + drive) / 60);
+            if (stops.length && (kg + need > ck.vanKg || t + drive + ck.unloadMin + back > ck.windowMin || t + drive > ck.maxTransitMin)) break;
+            t += drive; stops.push({ id: b.id, arr: dep + t / 60, kg: need, units }); t += ck.unloadMin; kg += need; km0 += bd;
+            arr[b.id][j] = dep + (t - ck.unloadMin) / 60; load[b.id][j] = units;
+            maxTransit = Math.max(maxTransit, t - ck.unloadMin); if (t - ck.unloadMin > ck.maxTransitMin) far.add(b.id);
+            at = g.cells[b.cell]; left = left.filter(s => s !== b);
+          }
+          const ret = roadKm(g, at, ckc); km0 += ret; t += vanMin(g, at, ckc, P, dep + t / 60);
+          vans.push({ ck: c.id, stops, kg, km: km0, min: t });
+        }
+      });
+      kmDay += vans.reduce((a, v) => a + v.km, 0); vansMax = Math.max(vansMax, vans.length);
+      runs.push({ dep, win: win[j], vans });
+    });
+    const ordersDay = sites.reduce((a, s) => a + sh[s.id].reduce((x, y) => x + y, 0), 0);
+    const cks = C.map((c, cj) => { const ss = sites.filter(s => home[s.id] === cj), kg = ss.reduce((a, s) => a + load[s.id].reduce((x, y) => x + (y || 0), 0), 0) * ck.kgPerOrder; return { ...c, sats: ss.map(s => s.id), kgDay: kg, util: kg / ck.capKgDay }; });
+    const costDay = vansMax * ck.vanDay + kmDay * ck.fuelKm;
+    return { runs, arr, load, cks, vans: vansMax, kmDay, costDay, perOrder: costDay / Math.max(1, ordersDay), ordersDay, maxTransit, far: [...far], win };
+  }
+
   // ---------- one kitchen, one day ----------
-  function simDay(g, K, kc, P, r, day, rainHours, mod) {
+  function simDay(g, K, kc, P, r, day, rainHours, mod, sup) {
     const H = P.hourW.length, out = [];
     const site = g.cells[K.cell];
     const hw = []; for (let k = 0; k < H; k++) { let s = 0; for (const c of kc) s += cellHourW(g, c, P, k); hw.push(s); }
@@ -186,7 +278,17 @@
     const inf = mod.inf || {};
     const slow = mod.slowX || 1;
     // throttle: expected wait from station backlog plus the ride; above the throttle the kitchen hides
+    // stock of prepped bases from the central kitchen: each van drop adds its load; an order with
+    // nothing left to finish is sold out (the app greys the dish out, the order is never placed)
+    let stock = 0, nx = 0; const drops = [];
+    if (sup) sup.arr.forEach((a, j) => { if (a == null) return; let t = (a - P.open) * 60; if (mod.ckLate && mod.ckLate.run === j) t += mod.ckLate.min; drops.push([t, sup.load[j] || 0]); });
+    drops.sort((a, b) => a[0] - b[0]);
     for (const o of orders) {
+      if (sup) {
+        while (nx < drops.length && drops[nx][0] <= o.t) stock += drops[nx++][1];
+        if (stock < 1) { o.lost = true; o.soldOut = true; continue; }
+        stock -= 1;
+      }
       let ready = 0;
       const start0 = o.t + P.accept;
       const ends = [];
@@ -279,22 +381,25 @@
     const byK = new Map(sites.map(s => [s.id, []]));
     for (const [ci, kid] of own) byK.get(kid) && byK.get(kid).push(g.cells[ci]);
     const all = [], perK = {};
+    // a plan made for the whole network can be passed in, so per-kitchen runs keep the shared van schedule
+    const plan = P.plan || (P.central && P.central.length ? supplyPlan(g, sites, own, P) : null);
     for (let d = 0; d < P.days; d++) {
       const rp = rainPlan(r, P, mod.rainAll);
       for (const K of sites) {
         const kc = byK.get(K.id); if (!kc || !kc.length) continue;
-        const res = simDay(g, K, kc, P, r, d, rp, mod);
+        const res = simDay(g, K, kc, P, r, d, rp, mod, plan && !(mod.inf && mod.inf.stock) ? { arr: plan.arr[K.id] || [], load: plan.load[K.id] || [] } : null);
         for (const o of res) { o.kid = K.id; o.day = d; }
         (perK[K.id] = perK[K.id] || []).push(...res);
         all.push(...res);
       }
     }
-    return summarise(all, perK, sites, P);
+    const out = summarise(all, perK, sites, P); out.plan = plan; return out;
   }
   function stats(list, P) {
     const live = list.filter(o => !o.lost && o.T != null), T = live.map(o => o.T);
     return {
       n: list.length, live: live.length, lost: list.length ? 1 - live.length / list.length : 0,
+      soldOut: list.length ? list.filter(o => o.soldOut).length / list.length : 0,
       on10: live.length ? live.filter(o => o.T <= P.promise).length / live.length : null,
       on15: live.length ? live.filter(o => o.T <= P.band).length / live.length : null,
       med: pct(T, .5), p90: pct(T, .9),
@@ -406,6 +511,6 @@
     return best || [mx, mx, mx];
   }
 
-  const API = { DEFAULTS, loadGrid, calibrate, market, placeKitchens, assign, cover, run, causes, sizeCrew, shiftsFor, roadKm, speedKmh, km, merge, cellDayW, cellHourW, STN };
+  const API = { DEFAULTS, placeCentral, supplyPlan, siteHours, loadGrid, calibrate, market, placeKitchens, assign, cover, run, causes, sizeCrew, shiftsFor, roadKm, speedKmh, km, merge, cellDayW, cellHourW, STN };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.SwishModel = API;
 })(typeof self !== 'undefined' ? self : this);
