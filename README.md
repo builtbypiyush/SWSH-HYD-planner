@@ -1,0 +1,65 @@
+# Swish Hyderabad kitchen planner
+
+Swish promises cooked food in 10 minutes from its own kitchens, each serving about 1 km. It runs in Bengaluru and NCR. This tool plans the Hyderabad entry: where the kitchens go, what share of orders reaches the door in 10 and 15 minutes, why the rest miss, and the cooks and riders it takes.
+
+Built on [HYD-geodb](https://github.com/builtbypiyush/HYD-geodb), the Hyderabad base map. Not affiliated with Swish.
+
+## What it answers
+
+- **Where do kitchens go?** Pick GHMC circles or single areas. Each kitchen takes the 1 km disc with the most orders left. A kitchen takes up to 1,000 orders a day; past that a second kitchen opens next door. Placing stops when the next one would get under 300.
+- **How many orders make 10 minutes?** Every order is run through the kitchen: accept, a queue at each station (hot line, fryer, cold, drinks) working in parallel, pack, the counter, a rider waiting at the kitchen, the ride by road, then the gate, the lift and the door.
+- **Why do the rest miss?** The same day is replayed with no station queue, then no rider wait, then no rain. What is still late is distance and the gate. More cooks will not fix that. A closer kitchen will.
+- **What crew does it take?** Stations and riders by kitchen and hour, sized until no hour has more than 5% of orders waiting 1.5 minutes in a queue, then fitted to three rider shifts, with rider cost per order.
+- **What breaks it?** Nine cases: weekend, office lunch rush, a cook short, riders absent, evening downpour, match night, a new kitchen team, and all of them at once.
+
+Default market, Madhapur circle at an average-kitchen level: 6 kitchens, about 4,700 orders a day, 43% in 10 minutes, 94% in 15, typical order 10.4 minutes. 55 of the 57 points late come from distance and the gate.
+
+## How Swish differs from a grocery dark store
+
+| | Swish | Grocery quick commerce |
+|---|---|---|
+| Radius | about 1 km | 2 to 3 km |
+| The slow step | cooking, item by item, at stations | picking from shelves |
+| Promise | 10 min, reported against 15 | 10 to 20 min |
+| Riders | own fleet, at the kitchen, one order a trip | pooled, batched |
+| Demand | lunch from offices, dinner and late night from homes | through the day |
+
+## Sources and assumptions
+
+| Input | Value | Source |
+|---|---|---|
+| Radius | about 1 km | Swish, Sep 2026 |
+| Prep, on time | prep under 4 min, 80%+ under 15 min | Swish blog, Sep 2026 |
+| Kitchen size | mature about 800 a day, average about 550 | Inc42, Sep 2026 |
+| Car speed | 17.2 km/h am rush, 15.2 pm, 18.4 off-peak | TomTom Traffic Index 2025, Hyderabad |
+| Rain | rainy days by month | Weather Spark |
+| Demand | building floor area, homes and offices apart | OpenStreetMap via HYD-geodb |
+| Bike speed | 1.3 times car | assumption |
+| Day shape, station times, gate times | see `DEFAULTS` in `core/swish-model.js` | assumption, labelled |
+| Rider pay | ₹900 a day | one rider interview, not confirmed |
+
+Where OpenStreetMap misses buildings, mostly the old city and the east, demand reads low.
+
+## Run it
+
+```
+python3 -m http.server 8000      # then open http://localhost:8000
+node test/run.js "circle:Madhapur" size     # the model from the command line
+```
+
+`index.html` is built from `src/index.src.html`: run `python3 src/build.py` after editing it.
+
+## Layout
+
+```
+index.html               the planner
+core/swish-model.js      the model: demand, placement, the order clock, causes, crew sizing. Runs in the browser and in node
+core/worker.js           runs causes and crew sizing off the page
+core/map-core.js         the HYD-geodb base map
+data/                    HYD-geodb map layers, plus grid.json (19k H3 cells with demand, door times and road circuity)
+pipeline/01_grid.py      builds grid.json from HYD-geodb
+src/                     page source, design tokens and CSS
+test/run.js              command-line runs
+```
+
+Map data © OpenStreetMap contributors (ODbL). Wards: Hyderabad Urban Observatory.

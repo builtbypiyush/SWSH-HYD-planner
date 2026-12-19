@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Swish Hyderabad kitchen planner</title>
+<meta name="claude:search" content="A kitchen launch planner for Swish, 10-minute food delivery, entering Hyderabad. Pick areas such as Madhapur, HITEC City, Gachibowli or KPHB Colony: the tool places micro-kitchens on a 1 km radius, simulates every order through the hot line, fryer, cold and drinks stations, the counter, riders based at the kitchen, the ride and the gate, and shows the share delivered in 10 and 15 minutes, why orders run late, a stress test, and the cooks, riders, shifts and rider cost per order.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;
+--surface-page:light-dark(#fbfbf9,#0d0d0c);--surface-card:light-dark(#ffffff,#181817);--surface-sunken:light-dark(#eaeae7,#242423);--surface-inverse:light-dark(#0f0f0f,#fbfbf9);--map-out:light-dark(#e4e3df,#080808);
+--ink-primary:light-dark(#0f0f0f,#fbfbf9);--ink-secondary:light-dark(#4e4e4c,#c7c7c4);--ink-tertiary:light-dark(#757572,#9d9d99);--ink-quaternary:light-dark(#9d9d99,#757572);--ink-inverse:light-dark(#fbfbf9,#0f0f0f);
+--border-subtle:light-dark(#eaeae7,#242423);--border-moderate:light-dark(#dcdcd9,#333332);--border-intense:light-dark(#c7c7c4,#4e4e4c);
+--brand-primary:light-dark(#00818f,#00a7c5);--brand-hover:light-dark(#107681,#0ca5b6);--brand-subtle:light-dark(#dcf7fa,#104247);--brand-on-subtle:light-dark(#1b5a61,#b1e4ea);
+--seq-200:light-dark(#b1e4ea,#1b5a61);--seq-300:light-dark(#7fd0d9,#107681);--seq-400:light-dark(#0ca5b6,#00818f);--seq-500:light-dark(#00818f,#0ca5b6);--seq-700:light-dark(#1b5a61,#b1e4ea);
+--status-warning:#d6a600;--shadow-card:light-dark(0 1px 2px rgba(15,15,15,.04),0 1px 2px rgba(0,0,0,.4)),light-dark(0 4px 12px rgba(15,15,15,.04),0 4px 12px rgba(0,0,0,.3));
+--sans:"Host Grotesk",ui-sans-serif,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--surface-page);color:var(--ink-primary);font:400 16px/26px var(--sans);overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand-primary);outline-offset:2px}
+.num{font-family:var(--mono)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<style>
+
+:root{--st-good:light-dark(#108145,#3fb877);--st-warn:light-dark(#9c7400,#d6a600);--st-serious:light-dark(#c4651d,#e8833c);--st-critical:light-dark(#cc3544,#e5636f);
+ --ot-1:light-dark(#00818f,#0ca5b6);--ot-2:light-dark(#7fd0d9,#107681);--ot-3:#d6a600;--ot-4:#e8833c;--ot-5:#cc3544}
+.app{display:grid;grid-template-columns:420px minmax(0,1fr);height:100vh}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr);height:auto}.app>.side{order:2;height:auto;overflow:visible}.app>.stage{order:1;height:78vh}}
+.side{overflow:auto;border-right:1px solid var(--border-subtle);background:var(--surface-page);padding:0 20px 20px}
+.head{padding:20px 0 4px}
+.eyebrow{font:500 12px/16px var(--sans);letter-spacing:.06em;color:var(--ink-tertiary);margin:0 0 6px}
+.head h1{font:500 22px/30px var(--sans);margin:0 0 6px;letter-spacing:-.01em}
+.head p{margin:0;font-size:14px;line-height:22px;color:var(--ink-secondary)}
+.sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0 0}
+.sum button{all:unset;cursor:pointer;background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;box-shadow:var(--shadow-card);display:grid;gap:2px}
+.sum button:hover{border-color:var(--border-moderate)}
+.sum button:focus-visible{outline:2px solid var(--brand-primary);outline-offset:2px}
+.sum .l{font:500 11px/16px var(--sans);letter-spacing:.06em;color:var(--ink-tertiary)}
+.sum b{font:500 20px/28px var(--mono)}
+.sum b.w{font:500 17px/28px var(--sans)}
+.sum .l::after{content:' →';color:var(--ink-quaternary)}
+.sum .s{font-size:12px;line-height:17px;color:var(--ink-secondary)}
+.tabs{position:sticky;top:0;z-index:10;background:var(--surface-page);display:flex;gap:2px;padding:12px 0 10px;margin:4px 0 4px;border-bottom:1px solid var(--border-subtle);overflow-x:auto}
+.tabs button{flex:1;min-height:34px;padding:0 8px;border:0;border-radius:6px;background:none;cursor:pointer;font-size:13px;color:var(--ink-secondary);white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--brand-subtle);color:var(--brand-on-subtle);font-weight:500}
+.pane{padding-top:12px}
+.pane[hidden]{display:none}
+.card{background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:8px;box-shadow:var(--shadow-card);padding:16px;margin-bottom:12px}
+.card h2{font:500 15px/22px var(--sans);margin:0 0 10px}
+.read{font-size:12px;line-height:18px;color:var(--ink-secondary);margin:10px 0 0}
+.read b{font-weight:500;color:var(--ink-primary)}
+.cap{font-size:12px;line-height:18px;color:var(--ink-secondary)}
+.num{font-family:var(--mono)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border-moderate);background:var(--surface-card);cursor:pointer;font-size:13px}
+.chips button[aria-pressed=true]{background:var(--brand-primary);border-color:var(--brand-primary);color:var(--ink-inverse)}
+.search{position:relative;margin-top:10px}
+.search input{width:100%;height:38px;border:1px solid var(--border-moderate);border-radius:8px;padding:0 10px;background:var(--surface-card);font-size:14px;box-sizing:border-box}
+#res{list-style:none;margin:4px 0 0;padding:0;border:1px solid var(--border-subtle);border-radius:8px;background:var(--surface-card);position:absolute;left:0;right:0;z-index:5;max-height:220px;overflow:auto;box-shadow:var(--shadow-card)}
+#res:empty{display:none}
+#res button{width:100%;text-align:left;border:0;background:none;padding:8px 10px;cursor:pointer;font-size:14px;min-height:36px}
+#res button:hover{background:var(--surface-page)}
+.btn{min-height:36px;border:1px solid var(--border-moderate);background:var(--surface-card);border-radius:8px;padding:0 12px;cursor:pointer;font-size:14px}
+.btn.pri{background:var(--brand-primary);border-color:var(--brand-primary);color:var(--ink-inverse)}
+.btn.on{background:var(--brand-subtle);border-color:var(--brand-primary);color:var(--brand-on-subtle)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.fields.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fields label{display:grid;gap:4px;font-size:12px;line-height:16px;color:var(--ink-secondary)}
+.fields input,.fields select{height:36px;border:1px solid var(--border-moderate);border-radius:8px;background:var(--surface-card);padding:0 8px;font:400 14px var(--mono);color:var(--ink-primary);width:100%;box-sizing:border-box}
+.sub-h{font:500 11px/16px var(--sans);letter-spacing:.06em;color:var(--ink-tertiary);margin:14px 0 8px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:12px 0 0;font-size:14px;line-height:22px}
+.kv dt{color:var(--ink-secondary)}.kv dd{margin:0;text-align:right;font-family:var(--mono)}
+.tiers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.tiers div{border:1px solid var(--border-subtle);border-radius:8px;padding:8px;background:var(--surface-page)}
+.tiers b{display:block;font:500 20px/26px var(--mono)}
+.tiers i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:0}
+table{border-collapse:collapse;width:100%;font-size:13px;line-height:20px}
+th{font-weight:500;text-align:left;color:var(--ink-secondary);padding:5px 6px;border-bottom:1px solid var(--border-subtle);white-space:nowrap}
+td{padding:5px 6px;border-bottom:1px solid var(--border-subtle);vertical-align:top}
+td.n,th.n{text-align:right;font-family:var(--mono)}
+tbody tr:last-child td{border-bottom:0}
+tbody.click tr{cursor:pointer}tbody.click tr:hover,tbody.click tr[aria-current=true]{background:var(--surface-page)}
+.scroll{overflow:auto;max-height:320px}
+.flag{display:inline-block;font-size:11px;line-height:16px;font-weight:500;padding:0 6px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.flag.warn{color:var(--st-warn)}
+.walk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:13px;line-height:20px}
+.walk .t{font-family:var(--mono);text-align:right}
+.walk .g{grid-column:1/-1;font:500 11px/16px var(--sans);letter-spacing:.06em;color:var(--ink-tertiary);margin-top:6px}
+.walk .tot{border-top:1px solid var(--border-subtle);padding-top:4px;font-weight:500}
+.hbar{display:grid;grid-template-columns:130px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:13px;line-height:20px;margin:4px 0}
+.track{position:relative;height:10px;background:var(--surface-sunken);border-radius:3px}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--seq-300);border-radius:3px}
+.hbar.top .fill{background:var(--seq-500)}
+.defs{display:grid;gap:8px;margin:0;font-size:13px;line-height:20px}
+.defs dt{font-weight:500}.defs dd{margin:0 0 2px;color:var(--ink-secondary)}
+.foot{font-size:12px;line-height:18px;color:var(--ink-tertiary);margin:16px 0 0}
+.stage{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--map-out);min-height:480px}
+.strip{background:var(--surface-inverse);color:var(--ink-inverse);padding:8px 16px;font-size:13px;line-height:20px;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}
+.strip b{font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(127,127,127,.5);border-radius:999px;padding:0 4px 0 10px;font-size:12px;min-height:24px}
+.pill button{border:0;background:none;color:inherit;cursor:pointer;font-size:14px;min-width:22px;min-height:22px}
+#map{width:100%;height:100%;background:var(--map-out)}
+.tools{position:absolute;top:12px;left:56px;z-index:800;background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:8px;box-shadow:var(--shadow-card);padding:4px;display:flex;gap:4px;flex-wrap:wrap;max-width:calc(100% - 68px)}
+.tools button{min-height:32px;padding:0 10px;border:0;border-radius:6px;background:none;cursor:pointer;color:var(--ink-secondary);font-size:13px}
+.tools button[aria-pressed=true]{background:var(--brand-subtle);color:var(--brand-on-subtle)}
+.legend{position:absolute;right:12px;bottom:24px;z-index:800;background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:8px;box-shadow:var(--shadow-card);padding:10px 12px;font-size:12px;line-height:18px;max-width:230px}
+.legend b{font-weight:500;display:block;margin-bottom:4px;font-size:13px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:8px;vertical-align:-1px}
+.legend .chips button{min-height:26px;font-size:11px;padding:0 8px}
+.insp{position:absolute;left:12px;bottom:24px;z-index:800;background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:8px;box-shadow:var(--shadow-card);padding:12px 14px;font-size:13px;line-height:20px;width:280px;max-width:calc(100% - 24px)}
+.insp:empty{display:none}
+.insp h3{font:500 14px/20px var(--sans);margin:0 28px 6px 0}
+.insp dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:0}.insp dt{color:var(--ink-secondary)}.insp dd{margin:0;text-align:right}
+.insp .x{position:absolute;top:6px;right:8px;border:0;background:none;cursor:pointer;color:var(--ink-tertiary);font-size:16px;min-width:28px;min-height:28px}
+.hours{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:end;background:var(--surface-card);border-top:1px solid var(--border-subtle);padding:8px 16px}
+.bars{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px;align-items:end;height:52px}
+.bars button{border:0;padding:0;border-radius:4px 4px 0 0;cursor:pointer;min-height:3px;position:relative;outline-offset:1px}
+.bars button[aria-pressed=true]{outline:2px solid var(--ink-primary)}
+.hl{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px;font:400 10px/14px var(--mono);color:var(--ink-tertiary);text-align:center;margin-top:2px}
+#load,#busy{position:absolute;inset:0;z-index:900;display:grid;place-items:center;background:var(--map-out);color:var(--ink-secondary);font-size:14px}
+#busy{background:transparent;pointer-events:none;place-items:start center;padding-top:60px;display:none}
+#busy span{background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:999px;padding:4px 12px;box-shadow:var(--shadow-card);font-size:13px}
+.leaflet-container{font-family:var(--sans);background:var(--map-out)}
+.leaflet-bar{border:1px solid var(--border-subtle)!important;box-shadow:var(--shadow-card)!important;border-radius:8px!important;overflow:hidden}
+.leaflet-control-zoom a{color:var(--ink-primary)!important;background:var(--surface-card)!important;border-color:var(--border-subtle)!important}
+.leaflet-control-attribution{background:var(--surface-card)!important;color:var(--ink-secondary)}.leaflet-control-attribution a{color:var(--ink-secondary)}
+.leaflet-control-scale-line{background:var(--surface-card);color:var(--ink-secondary);border-color:var(--ink-tertiary)}
+.storeIcon{width:22px;height:22px;border-radius:6px;background:var(--brand-primary);border:3px solid var(--surface-card);box-shadow:0 2px 8px rgba(15,15,15,.25)}
+.clabel{display:inline-block;transform:translate(-50%,-50%);font:500 12px var(--mono);color:var(--ink-primary);background:var(--surface-card);border:1.5px solid var(--ink-primary);border-radius:999px;padding:1px 7px;white-space:nowrap;box-shadow:0 1px 3px rgba(15,15,15,.2)}
+.moving #map{cursor:crosshair}
+@media(max-width:600px){.legend{max-width:160px;padding:6px 8px;bottom:20px}.legend .cap{display:none}.insp{width:auto;left:8px;right:8px}.tools button{padding:0 8px}.tabs button{font-size:12px;padding:0 6px}}
+
+.kit{display:inline-block;width:24px;height:24px;border-radius:7px;background:var(--brand-primary);border:3px solid var(--surface-card);box-shadow:0 2px 8px rgba(15,15,15,.25);color:var(--ink-inverse);font:600 11px/18px var(--mono);text-align:center}
+.split{display:flex;height:10px;border-radius:3px;overflow:hidden;background:var(--surface-sunken);margin:6px 0 2px}
+.split i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;line-height:18px;color:var(--ink-secondary)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.hl .o{}
+@media (max-width:700px){.hl .o{visibility:hidden}}
+.note-warn{font-size:12px;line-height:18px;color:var(--ink-secondary);background:var(--surface-page);border:1px solid var(--border-subtle);border-radius:8px;padding:8px 10px;margin:12px 0 0}
+</style>
+
+<div class="app">
+<aside class="side" aria-label="Planner">
+ <header class="head">
+  <p class="eyebrow">SWISH · HYDERABAD ENTRY · KITCHEN PLANNER</p>
+  <h1>How many Hyderabad orders reach the door in 10 minutes?</h1>
+  <p>Pick the areas. Kitchens go where the most orders sit within 1 km. Every order is run through the stations, the counter, the rider and the gate, so you see the share in 10 minutes, the share in 15, and the cooks and riders it takes.</p>
+  <div class="sum" id="sum"></div>
+ </header>
+
+ <nav class="tabs" role="tablist" aria-label="Sections">
+  <button type="button" role="tab" data-t="market" aria-selected="true">Market</button>
+  <button type="button" role="tab" data-t="kitchens" aria-selected="false">Kitchens</button>
+  <button type="button" role="tab" data-t="clock" aria-selected="false">Clock</button>
+  <button type="button" role="tab" data-t="crew" aria-selected="false">Crew</button>
+  <button type="button" role="tab" data-t="stress" aria-selected="false">Stress</button>
+  <button type="button" role="tab" data-t="inputs" aria-selected="false">Inputs</button>
+ </nav>
+
+ <div class="pane" data-p="market" role="tabpanel">
+  <section class="card">
+   <h2>Market</h2>
+   <div class="chips" id="areas" role="group" aria-label="Circles and areas served"></div>
+   <div class="search"><input id="q" type="search" placeholder="Add a circle or area, like Kukatpally" autocomplete="off" aria-label="Add a circle or area"><ul id="res"></ul></div>
+   <p class="read">GHMC circles are the city's own zones, about 4 to 8 km across. Add single areas to go narrower.</p>
+   <div class="fields" style="margin-top:12px">
+    <label>Demand level<select id="level"><option value="0.4">Launch, first months</option><option value="0.7">Average kitchen</option><option value="1">Mature kitchen</option></select></label>
+    <label>Kitchens<select id="kN"><option value="">Place for me</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></label>
+   </div>
+   <p class="read" id="levelNote"></p>
+  </section>
+  <section class="card">
+   <h2>Who orders, and when</h2>
+   <div class="split" id="mealSplit" aria-hidden="true"></div>
+   <div class="leg" id="mealLeg"></div>
+   <p class="sub-h">BUSIEST STREETS</p>
+   <table><thead><tr><th>Micro-area</th><th class="n">Orders a day</th><th class="n">From offices</th></tr></thead><tbody id="hotT" class="click"></tbody></table>
+   <p class="read"><b>Read:</b> offices, colleges and shops order at lunch and teatime, homes at breakfast, dinner and late night. The split comes from floor area in OpenStreetMap buildings.</p>
+  </section>
+ </div>
+
+ <div class="pane" data-p="kitchens" role="tabpanel" hidden>
+  <section class="card">
+   <h2>Kitchens</h2>
+   <div class="scroll"><table><thead><tr><th>Kitchen</th><th class="n">A day</th><th class="n">10 min</th><th class="n">15 min</th><th class="n" title="Typical order, minutes">Typ.</th></tr></thead><tbody id="kitT" class="click"></tbody></table></div>
+   <p class="read" id="kitNote"></p>
+   <div class="row"><button class="btn" id="bestBtn" type="button">Re-place kitchens</button><button class="btn" id="moveBtn" type="button">Move a kitchen</button></div>
+  </section>
+  <section class="card">
+   <h2>Reach</h2>
+   <table><thead><tr><th></th><th class="n">km²</th><th class="n">Orders</th></tr></thead><tbody id="reachT"></tbody></table>
+   <p class="read"><b>Read:</b> a kitchen serves streets within 1 km in a straight line. By road that is about 1.4 km on average. Lakes, rail lines and walled campuses make some streets much further.</p>
+  </section>
+ </div>
+
+ <div class="pane" data-p="clock" role="tabpanel" hidden>
+  <section class="card">
+   <h2>Where the minutes go</h2>
+   <div class="walk" id="walk"></div>
+  </section>
+  <section class="card">
+   <h2>10 minutes by distance</h2>
+   <table><thead><tr><th>Road distance</th><th class="n">Orders</th><th class="n">10 min</th><th class="n">15 min</th></tr></thead><tbody id="distT"></tbody></table>
+   <p class="read"><b>Read:</b> the kitchen sets the floor of about 5 minutes. After that the 10 minutes is decided on the road and at the gate.</p>
+  </section>
+  <section class="card">
+   <h2>When the kitchen hides</h2>
+   <div class="fields"><label>Stop taking orders past<select id="throttle"><option value="0">Never</option><option value="12">12 min</option><option value="15">15 min</option><option value="18">18 min</option></select></label></div>
+   <p class="read" id="lostNote"></p>
+  </section>
+ </div>
+
+ <div class="pane" data-p="crew" role="tabpanel" hidden>
+  <section class="card">
+   <h2>Stations and riders, per kitchen</h2>
+   <div class="fields three">
+    <label>Hot line<input data-s="hot" type="number" min="0" step="1"></label><label>Fryer<input data-s="fry" type="number" min="0" step="1"></label><label>Cold<input data-s="cold" type="number" min="0" step="1"></label>
+    <label>Drinks<input data-s="bev" type="number" min="0" step="1"></label><label>Riders<input id="riders" type="number" min="0" step="1"></label><label>Pair orders<select id="batch"><option value="1">Same building</option><option value="0">Never</option></select></label>
+   </div>
+   <p class="read" id="crewNote"></p>
+   <div class="row"><button class="btn pri" id="sizeBtn" type="button">Size the crew</button><button class="btn" id="flatBtn" type="button" hidden>Back to a flat crew</button></div>
+   <div id="crewOut"></div>
+  </section>
+  <section class="card">
+   <h2>Why orders miss 10 minutes</h2>
+   <div id="causes"><p class="read" style="margin:0">Working it out…</p></div>
+  </section>
+ </div>
+
+ <div class="pane" data-p="stress" role="tabpanel" hidden>
+  <section class="card">
+   <h2>What breaks it</h2>
+   <p class="read" style="margin:0 0 10px">Each case changes one thing and keeps today's crew. Tap one to see it on the map.</p>
+   <div class="chips" id="cases" role="group" aria-label="Case"></div>
+   <div class="row"><button class="btn" id="caseBtn" type="button">Compare all nine</button></div>
+   <div id="caseT" style="margin-top:10px"></div>
+  </section>
+ </div>
+
+ <div class="pane" data-p="inputs" role="tabpanel" hidden>
+  <section class="card">
+   <h2>Station times, minutes</h2>
+   <div class="fields three">
+    <label>Hot line<input data-k="svc.hot.0" type="number" min="0" step="0.1"></label><label>Fryer<input data-k="svc.fry.0" type="number" min="0" step="0.1"></label><label>Cold<input data-k="svc.cold.0" type="number" min="0" step="0.1"></label>
+    <label>Drinks<input data-k="svc.bev.0" type="number" min="0" step="0.1"></label><label>Pack at the pass<input data-k="pack.0" type="number" min="0" step="0.1"></label><label>Hand to rider<input data-k="handover" type="number" min="0" step="0.1"></label>
+   </div>
+   <p class="sub-h">ROAD AND RAIN</p>
+   <div class="fields three">
+    <label>Bike vs car speed<input data-k="twoWheeler" type="number" min="0.8" step="0.05"></label><label>Rain lifts orders<input data-k="rainDemand" type="number" min="1" step="0.05"></label><label>Launch month<select id="month"></select></label>
+   </div>
+   <p class="read">Station times are medians. Real cook times vary around them, and a dish with three items waits for the slowest one. Replace these with kitchen timings once one runs.</p>
+  </section>
+  <section class="card">
+   <h2>Method</h2>
+   <dl class="defs">
+    <dt>On time</dt><dd>30 simulated days. Every order is timed from tap to door: accept, stations, pack, counter, rider, ride, gate and lift.</dd>
+    <dt>The promise</dt><dd>10 minutes is the promise. Swish reports more than 80% of orders under 15 minutes and average prep under 4 minutes (Swish, Sep 2026).</dd>
+    <dt>Radius</dt><dd>About 1 km per kitchen (Swish, Sep 2026). Road distance uses the OpenStreetMap network around each street, by direction.</dd>
+    <dt>Demand</dt><dd>OpenStreetMap building floor area, homes and offices apart. Level 1.0 puts a busy 1 km disc (top 3% in the city) at about 800 orders a day, what a mature Swish kitchen does (Inc42, Sep 2026). Swish averages about 550. A kitchen takes up to 1,000 a day; past that, a second kitchen opens next door. Where OpenStreetMap misses buildings, mostly the old city and the east, demand reads low.</dd>
+    <dt>Day shape</dt><dd>Assumed: lunch and dinner peaks, a teatime bump and a late-night tail to 02:00. Swish says lunch and dinner now lead its orders (Sep 2026).</dd>
+    <dt>Traffic</dt><dd>TomTom Traffic Index 2025, Hyderabad: 17.2 km/h in the morning rush, 15.2 in the evening, 18.4 off-peak, for cars. Bikes are set 1.3 times faster.</dd>
+    <dt>Rain</dt><dd>Rainy days by month for Hyderabad (Weather Spark), as afternoon and evening spells.</dd>
+    <dt>Crew</dt><dd>Stations sized to 85% busy at the peak hour, riders from orders × round trip ÷ 60 with a margin. The day is then replayed, adding a slot or a rider where orders queue, until no hour has more than 5% of orders waiting 1.5 minutes or more.</dd>
+    <dt>Rider pay</dt><dd>₹900 a day fixed, from one Swish rider interview. Not confirmed by the company.</dd>
+   </dl>
+  </section>
+  <p class="foot">Swish has no Hyderabad kitchens yet, so this is an entry plan, not a description. Map data © OpenStreetMap contributors via HYD-geodb. Wards: Hyderabad Urban Observatory. Not affiliated with Swish.</p>
+ </div>
+</aside>
+
+<section class="stage" id="stage">
+ <div class="strip"><span id="strip">Loading</span><span id="caseTag"></span></div>
+ <div style="position:relative;min-height:0">
+  <div id="map" role="region" aria-label="Map of the Hyderabad market"></div>
+  <div class="tools" role="group" aria-label="Map view"><button type="button" data-v="mins" aria-pressed="true">Minutes</button><button type="button" data-v="on15" aria-pressed="false">15 min</button><button type="button" data-v="demand" aria-pressed="false">Demand</button><button type="button" data-v="kit" aria-pressed="false">Kitchens</button></div>
+  <div class="legend" id="legend"></div>
+  <div class="insp" id="insp"></div>
+  <div id="busy"><span>Updating…</span></div>
+  <div id="load">Loading map and roads…</div>
+ </div>
+ <div class="hours">
+  <div><p class="cap" style="margin:0">In 10 minutes, by hour</p><p class="cap" style="margin:0;color:var(--ink-tertiary)">Tap an hour</p></div>
+  <div><div class="bars" id="bars" role="group" aria-label="Hour of day" style="grid-template-columns:repeat(20,minmax(0,1fr))"></div><div class="hl" id="hlab" style="grid-template-columns:repeat(20,minmax(0,1fr))"></div></div>
+ </div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="core/map-core.js"></script>
+<script src="core/swish-model.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),esc=BLRMap.esc,M=SwishModel;
+const fmt=(x,d=0)=>x==null||!isFinite(x)?'—':Number(x).toLocaleString('en-IN',{maximumFractionDigits:d,minimumFractionDigits:d});
+const pct=(x,d=0)=>x==null||!isFinite(x)?'—':fmt(x*100,d)+'%';
+const hh=h=>String(h%24).padStart(2,'0')+':00';
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const CASES=[['plan','Plan',{}],['weekend','Weekend',{},{weekend:true}],['lunch','Office lunch rush',{lunchX:1.4}],['cook','A cook short',{slotOut:{hot:1}}],['riders','Riders absent',{ridersOut:0.2}],['rain','Evening downpour',{rainAll:{from:18,to:22,kind:'heavy'}}],['match','Match night',{spike:{from:20,to:24,x:1.6}}],['new','New kitchen team',{slowX:1.25}],['worst','Worst day',{lunchX:1.4,slotOut:{hot:1},ridersOut:0.2,rainAll:{from:18,to:22,kind:'heavy'},spike:{from:20,to:24,x:1.6},slowX:1.25}]];
+const CASE_TXT={plan:'the launch month, normal rain',weekend:'offices quiet, homes busy',lunch:'40% more orders 12:00 to 15:00',cook:'one hot-line cook out',riders:'1 in 5 riders absent',rain:'heavy rain 18:00 to 22:00',match:'60% more orders 20:00 to 00:00',new:'cooking, riding and the door 25% slower',worst:'all of these at once'};
+const CAUSE_L={kitchen:'Kitchen queue',riders:'Waiting for a rider',rain:'Rain',distance:'Distance and the gate'};
+const TAB_VIEW={market:'demand',kitchens:'kit',clock:'mins',crew:'mins',stress:'mins'};
+const D0=M.DEFAULTS;
+let S={areas:['c:Madhapur'],P:{level:0.7,month:D0.month,riders:D0.riders,roster:null,slots:{...D0.slots},batch:{...D0.batch},throttle:D0.throttle,svc:JSON.parse(JSON.stringify(D0.svc)),pack:[...D0.pack],handover:D0.handover,twoWheeler:D0.twoWheeler,rainDemand:D0.rainDemand},kN:null,case:'plan',sites:null};
+let app,g,mcells=[],own=new Map(),RES=null,CREW=null,CAUSE=null,CASE_RES=null,view='demand',hour=null,ready=false,tab='market',moving=false,selCell=null;
+let hexLayer,kitL=null,circL=null,routeL=null,AREAS=[];
+
+// ---------- panel wiring ----------
+$('month').innerHTML=MONTHS.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
+function paintCases(){$('cases').innerHTML=CASES.map(([k,l])=>`<button type="button" data-c="${k}" aria-pressed="${k===S.case}">${l}</button>`).join('');}
+paintCases();
+function setCase(k){S.case=k;paintCases();if(CASE_RES)paintCaseT();recompute(true);}
+$('cases').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b)setCase(b.dataset.c);});
+function setTab(t){tab=t;for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);for(const p of document.querySelectorAll('.pane'))p.hidden=p.dataset.p!==t;
+ if(TAB_VIEW[t]&&ready){view=TAB_VIEW[t];syncTools();draw();}}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTab(b.dataset.t);});
+$('sum').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;setTab(b.dataset.t);if(b.dataset.v){view=b.dataset.v;syncTools();draw();}document.querySelector('.tabs').scrollIntoView({block:'start',behavior:'smooth'});});
+const getK=(o,k)=>k.split('.').reduce((a,p)=>a[p],o);
+const setK=(o,k,v)=>{const ps=k.split('.');const last=ps.pop();const t=ps.reduce((a,p)=>a[p],o);if(Array.isArray(t))t[+last]=v;else t[last]=v;};
+function paintInputs(){
+ $('areas').innerHTML=S.areas.map(a=>`<button type="button" aria-pressed="true" data-a="${esc(a)}" aria-label="Remove ${esc(lab(a))}">${esc(lab(a))} ×</button>`).join('');
+ $('level').value=String(S.P.level);$('kN').value=S.kN?String(S.kN):'';$('month').value=S.P.month;$('throttle').value=String(S.P.throttle);
+ $('riders').value=S.P.riders;$('riders').disabled=!!S.P.roster;$('batch').value=S.P.batch.on?'1':'0';
+ for(const i of document.querySelectorAll('[data-s]')){i.value=S.P.slots[i.dataset.s];i.disabled=!!CREW;}
+ for(const i of document.querySelectorAll('[data-k]'))i.value=getK(S.P,i.dataset.k);
+ $('flatBtn').hidden=!CREW;
+ $('levelNote').textContent=S.P.level>=1?'A mature kitchen on a busy 1 km does about 800 orders a day.':S.P.level>=0.7?'Swish kitchens average about 550 orders a day. This sets the market there.':'New markets start low and need discounts to build habit. This is about 40% of a mature kitchen.';
+}
+for(const i of document.querySelectorAll('[data-k]'))i.addEventListener('change',e=>{const v=Math.max(0,Number(e.target.value)||0);setK(S.P,e.target.dataset.k,v);CASE_RES=null;recompute();});
+for(const i of document.querySelectorAll('[data-s]'))i.addEventListener('change',e=>{S.P.slots[e.target.dataset.s]=Math.max(0,Math.round(+e.target.value||0));CASE_RES=null;recompute();});
+$('level').addEventListener('change',e=>{S.P.level=+e.target.value;S.sites=null;CREW=null;S.P.roster=null;CASE_RES=null;market();});
+$('kN').addEventListener('change',e=>{S.kN=e.target.value?+e.target.value:null;S.sites=null;CREW=null;S.P.roster=null;CASE_RES=null;market();});
+$('month').addEventListener('change',e=>{S.P.month=+e.target.value;CASE_RES=null;recompute();});
+$('throttle').addEventListener('change',e=>{S.P.throttle=+e.target.value;CASE_RES=null;recompute();});
+$('riders').addEventListener('change',e=>{S.P.riders=Math.max(0,Math.round(+e.target.value||0));CASE_RES=null;recompute();});
+$('batch').addEventListener('change',e=>{S.P.batch={...S.P.batch,on:e.target.value==='1'};CASE_RES=null;recompute();});
+$('areas').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||S.areas.length<2)return;S.areas=S.areas.filter(a=>a!==b.dataset.a);S.sites=null;CREW=null;CASE_RES=null;market();});
+$('q').addEventListener('input',()=>{const q=$('q').value.toLowerCase().trim();if(q.length<2){$('res').innerHTML='';return;}
+ $('res').innerHTML=AREAS.filter(a=>a.slice(2).toLowerCase().includes(q)&&!S.areas.includes(a)).sort((x,y)=>(x[0]==='c'?0:1)-(y[0]==='c'?0:1)).slice(0,8).map(a=>`<li><button type="button" data-a="${esc(a)}">${esc(lab(a))}</button></li>`).join('');});
+$('res').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;S.areas.push(b.dataset.a);$('q').value='';$('res').innerHTML='';S.sites=null;CREW=null;CASE_RES=null;market();});
+$('bestBtn').addEventListener('click',()=>{S.sites=null;CREW=null;S.P.roster=null;CASE_RES=null;market();});
+$('moveBtn').addEventListener('click',()=>{moving=!moving;$('moveBtn').classList.toggle('on',moving);$('moveBtn').textContent=moving?'Tap a kitchen, then a street':'Move a kitchen';$('stage').classList.toggle('moving',moving);mvSel=null;});
+$('sizeBtn').addEventListener('click',()=>{S.flat=false;sizeCrew();});
+$('flatBtn').addEventListener('click',()=>{CREW=null;S.flat=true;S.P.roster=null;S.P.slots={...D0.slots};CASE_RES=null;paintInputs();recompute(true);});
+$('caseBtn').addEventListener('click',()=>runCases());
+document.querySelector('.tools').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;view=b.dataset.v;syncTools();draw();});
+function syncTools(){for(const x of document.querySelector('.tools').children)x.setAttribute('aria-pressed',x.dataset.v===view);}
+$('bars').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(!b)return;hour=b.dataset.h==='day'?null:+b.dataset.h;paintHours();paintStrip();paintWalk();draw();inspect();});
+$('caseTag').addEventListener('click',e=>{if(e.target.closest('button'))setCase('plan');});
+
+// ---------- map ----------
+app=BLRMap.create({el:'map',base:'data/',extraFiles:['grid'],
+ layers:{micro:{on:false},areas:{on:false},corp:{on:false},wards:{on:false},pins:{on:false},com:{on:false},places:{on:true},lm:{on:false}},
+ onProgress:b=>{$('load').textContent=`Loading map and roads… ${(b/1048576).toFixed(1)} MB`;},
+ onError:()=>{$('load').textContent='Map data could not load. Reload the page to try again.';},
+ onPick:(lat,lon)=>pick(lat,lon),onReady:init});
+function init(a){
+ g=M.loadGrid(a.D.grid);M.calibrate(g,M.merge(D0,S.P));
+ const raw=a.D.grid.cells;
+ for(const c of g.cells){const r=raw[c.i][11],u=new Float64Array(r.length);for(let k=0;k<r.length;k+=2){u[k]=a.mx(c.lon+r[k+1]/1e5);u[k+1]=a.my(c.lat+r[k]/1e5);}c.u=u;}
+ const W={};for(const c of g.cells){if(c.home+c.work<=0)continue;if(c.area)W['a:'+c.area]=(W['a:'+c.area]||0)+c.home+c.work;if(c.circle)W['c:'+c.circle]=(W['c:'+c.circle]||0)+c.home+c.work;}
+ AREAS=Object.keys(W).filter(k=>W[k]>20000).sort((x,y)=>x.slice(2).localeCompare(y.slice(2)));
+ hexLayer=new a.CanvasLayer('hex',drawHex).addTo(a.map);
+ a.onRestyle=()=>draw();
+ $('load').remove();ready=true;paintInputs();view=TAB_VIEW[tab];syncTools();market();
+}
+const lab=a=>a[0]==='c'?a.slice(2)+' circle':a.slice(2);
+const inArea=c=>S.areas.some(a=>a[0]==='c'?c.circle===a.slice(2):c.area===a.slice(2));
+function busy(fn){$('busy').style.display='grid';setTimeout(()=>{try{fn();}finally{$('busy').style.display='none';}},30);}
+function P(){const c=CASES.find(x=>x[0]===S.case);return M.merge(D0,{...S.P,...(c[3]||{})});}
+function mod(){return CASES.find(x=>x[0]===S.case)[2];}
+function market(){
+ if(!ready)return;
+ busy(()=>{
+  const p=P();mcells=M.market(g,inArea,p);
+  if(!S.sites){S.sites=M.placeKitchens(g,mcells,p,S.kN);if(!S.sites.length&&mcells.length)S.sites=M.placeKitchens(g,mcells,p,1);}
+  own=M.assign(g,S.sites,mcells,p);
+  const pts=mcells.map(c=>[c.lat,c.lon]);if(pts.length)setTimeout(()=>{app.map.invalidateSize();app.map.fitBounds(L.latLngBounds(pts),{padding:[40,40],maxZoom:15});},300);
+  selCell=null;paintInputs();compute();
+  if(!CREW&&!S.flat)sizeCrew();
+ });
+}
+let timer=null;
+function recompute(now){if(!ready||!S.sites)return;clearTimeout(timer);const go=()=>busy(()=>compute());if(now)go();else timer=setTimeout(go,200);}
+function compute(){
+ const p=P();own=M.assign(g,S.sites,mcells,p);
+ RES=M.run(g,S.sites,own,p,mod());
+ renderAll();askCauses(p);
+}
+// the slow parts (4 replays for the late-order causes, crew sizing) run in a worker so the page stays live
+let W=null,jobN=0,causeTok=0;const pend=new Map();
+try{W=new Worker('core/worker.js');W.onmessage=e=>{const f=pend.get(e.data.id);if(!f)return;pend.delete(e.data.id);e.data.ok?f.res(e.data.out):f.rej(e.data.err);};W.onerror=()=>{W=null;for(const f of pend.values())f.rej('worker');pend.clear();};}catch(_){W=null;}
+const plainSites=()=>S.sites.map(s=>({id:s.id,lat:s.lat,lon:s.lon,cell:s.cell,orders:s.orders}));
+function job(type,p,md,local){
+ if(!W)return new Promise(r=>setTimeout(()=>r(local()),30));
+ const id=++jobN;return new Promise((res,rej)=>{pend.set(id,{res,rej});W.postMessage({id,type,gridUrl:new URL('data/grid.json',location.href).href,P:p,mod:md||{},sites:plainSites(),own:[...own],crew:CREW});})
+  .catch(()=>{W=null;return local();});
+}
+function askCauses(p){
+ CAUSE=null;$('causes').innerHTML='<p class="read" style="margin:0">Working it out…</p>';const tok=++causeTok,md=mod();
+ job('causes',p,md,()=>CREW?causesSized(p,md):(r=>({kitchen:r.kitchen,riders:r.riders,rain:r.rain,distance:r.distance,total:r.total}))(M.causes(g,S.sites,own,p,md)))
+  .then(c=>{if(tok!==causeTok)return;CAUSE=c;paintCauses();paintSummary();});
+}
+
+// ---------- render ----------
+const minCol=t=>t==null?'--surface-sunken':t<=9?'--ot-1':t<=10.5?'--ot-2':t<=12?'--ot-3':t<=14?'--ot-4':'--ot-5';
+const shareCol=s=>s==null?'--surface-sunken':s>=.95?'--ot-1':s>=.9?'--ot-2':s>=.8?'--ot-3':s>=.6?'--ot-4':'--ot-5';
+const KCOL=['--seq-500','--seq-300','--seq-700','--seq-200'];
+let CELLD=new Map(),Q=[0,0,0];
+function cellOrders(){
+ // orders a day per cell, from the run
+ const m=new Map(),days=RES.P.days;
+ for(const o of RES.all){const e=m.get(o.c.i)||{n:0,work:0,T:0,live:0,on10:0,on15:0,lost:0,hrs:{}};e.n++;if(o.work)e.work++;if(o.lost)e.lost++;else{e.live++;e.T+=o.T;if(o.T<=10)e.on10++;if(o.T<=15)e.on15++;}
+  const hk=e.hrs[o.k]||(e.hrs[o.k]={n:0,T:0,on15:0});if(!o.lost){hk.n++;hk.T+=o.T;if(o.T<=15)hk.on15++;}m.set(o.c.i,e);}
+ for(const e of m.values())e.day=e.n/days;
+ CELLD=m;const ws=[...m.values()].map(e=>e.day).sort((a,b)=>a-b);Q=[.5,.75,.9].map(q=>ws[Math.floor(q*ws.length)]||0);
+}
+function causeTop(){if(!CAUSE)return null;return Object.keys(CAUSE_L).map(k=>[k,CAUSE[k]]).sort((a,b)=>b[1]-a[1])[0];}
+function paintSummary(){
+ const d=RES.day,ct=causeTop(),k=S.sites.length;
+ const crew=CREW?{r:CREW.reduce((s,c)=>s+Math.max(...c.roster),0),p:CREW.reduce((s,c)=>s+c.payroll,0)}:null;
+ $('sum').innerHTML=[
+  ['clock','mins','IN 10 MINUTES',pct(d.on10),`of orders. Typical order ${fmt(d.med,1)} min.`,0],
+  ['clock','on15','IN 15 MINUTES',pct(d.on15),d.on15>=.8?'clears the 80% Swish reports.':'below the 80% Swish reports.',0],
+  ['kitchens','kit','KITCHENS',`${k} · ${fmt(RES.ordersDay)}`,`kitchens · orders a day. ${pct(1-d.lost)} of them taken.`,1],
+  ['crew',null,'MISSES 10 MIN FROM',ct?CAUSE_L[ct[0]]:'…',ct?`${fmt(ct[1]*100,0)} of the ${fmt(CAUSE.total*100,0)} points late.`:'working it out',1]
+ ].map(([t,v,l,b,s,wd])=>`<button type="button" data-t="${t}"${v?` data-v="${v}"`:''}><span class="l">${l}</span><b${wd?' class="w"':''}>${esc(b)}</b><span class="s">${esc(s)}</span></button>`).join('');
+}
+function renderAll(){
+ if(!RES)return;cellOrders();const p=RES.P;
+ paintSummary();
+ // meals
+ const blocks=[['Breakfast',0,3],['Mid-morning',3,5],['Lunch',5,8],['Teatime',8,11],['Dinner',11,15],['Late night',15,19]];
+ const cols=['--seq-200','--seq-300','--seq-700','--seq-300','--seq-500','--seq-200'];
+ const byK=p.hourW.map((_,k)=>RES.all.filter(o=>o.k===k).length),tot=byK.reduce((a,b)=>a+b,0)||1;
+ const share=blocks.map(([n,a,b])=>[n,byK.slice(a,b).reduce((x,y)=>x+y,0)/tot]);
+ const work=RES.all.filter(o=>o.work).length/(RES.all.length||1);
+ $('mealSplit').innerHTML=share.map(([n,s],i)=>`<i style="width:${s*100}%;background:var(${cols[i]})" title="${n} ${pct(s)}"></i>`).join('');
+ $('mealLeg').innerHTML=share.map(([n,s],i)=>`<span><i style="background:var(${cols[i]})"></i>${n} ${pct(s)}</span>`).join('')+`<span>· ${pct(work)} from offices</span>`;
+ const mic=new Map();for(const [ci,e] of CELLD){const c=g.cells[ci],k=c.micro||c.area;const x=mic.get(k)||{n:0,w:0,ci};x.n+=e.day;x.w+=e.work/(RES.P.days);mic.set(k,x);}
+ $('hotT').innerHTML=[...mic.entries()].sort((a,b)=>b[1].n-a[1].n).slice(0,6).map(([k,x])=>`<tr data-i="${x.ci}"><td>${esc(k)}</td><td class="n">${fmt(x.n)}</td><td class="n">${pct(x.w/(x.n||1))}</td></tr>`).join('');
+ // kitchens
+ $('kitT').innerHTML=RES.kit.map((k,j)=>{const s=S.sites[j],c=g.cells[s.cell];return `<tr data-k="${j}"><td><b style="font-weight:500">${s.id}</b> <span class="cap">${esc(c.micro||c.area)}</span></td><td class="n">${fmt(k.ordersDay)}</td><td class="n">${pct(k.on10)}</td><td class="n">${pct(k.on15)}</td><td class="n">${fmt(k.med,1)}m</td></tr>`;}).join('');
+ const auto=!S.kN;$('kitNote').textContent=auto?`Placed for you: each kitchen takes the 1 km with the most orders left, and placing stops when the next one would get under ${D0.minOrders} a day.`:`${S.kN} kitchens, placed where the most orders sit.`;
+ const kmArea=n=>fmt(n*0.105,1);const inR=mcells.filter(c=>own.has(c.i)),outR=mcells.filter(c=>!own.has(c.i));
+ const potDay=cs=>cs.reduce((s,c)=>s+M.cellDayW(g,c,p)*g.k800*p.level,0);
+ $('reachT').innerHTML=[['Streets with orders in the areas',kmArea(mcells.length),fmt(potDay(mcells))],['Within 1 km of a kitchen',kmArea(inR.length),fmt(potDay(inR))],['Out of range',kmArea(outR.length),fmt(potDay(outR))]].map(([a,b,c])=>`<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td></tr>`).join('');
+ // distance
+ const bands=[[0,0.8,'Under 0.8 km'],[0.8,1.2,'0.8 to 1.2 km'],[1.2,1.6,'1.2 to 1.6 km'],[1.6,9,'Over 1.6 km']];
+ const live=RES.all.filter(o=>!o.lost&&o.T!=null);
+ $('distT').innerHTML=bands.map(([a,b,l])=>{const x=live.filter(o=>o.rk>=a&&o.rk<b);return `<tr><td>${l}</td><td class="n">${pct(x.length/(live.length||1))}</td><td class="n">${pct(x.length?x.filter(o=>o.T<=10).length/x.length:null)}</td><td class="n">${pct(x.length?x.filter(o=>o.T<=15).length/x.length:null)}</td></tr>`;}).join('');
+ $('lostNote').textContent=p.throttle?`${pct(RES.day.lost,1)} of orders are turned away because the kitchen would take longer than ${p.throttle} minutes. That keeps the clock honest and loses the order.`:`The kitchen never hides. Every order is taken, however long it waits.`;
+ // crew
+ const rc=CREW?null:S.P.riders;
+ $('crewNote').textContent=CREW?'Using the sized crew below.':`Flat crew: ${S.P.riders} riders and ${S.P.slots.hot+S.P.slots.fry+S.P.slots.cold+S.P.slots.bev} station slots in every kitchen, all day. Size it to get them by kitchen and hour.`;
+ paintCrew();paintHours();paintStrip();paintWalk();draw();inspect();
+}
+function paintCauses(){
+ if(!CAUSE)return;const rows=Object.keys(CAUSE_L).map(k=>[k,CAUSE[k]]).sort((a,b)=>b[1]-a[1]),mx=Math.max(...rows.map(r=>r[1]),.001);
+ $('causes').innerHTML=`<p class="read" style="margin:0 0 8px">${pct(1-CAUSE.total)} of orders arrive in 10 minutes. The ${fmt(CAUSE.total*100,0)} points late, by cause:</p>`+rows.map(([k,v],j)=>`<div class="hbar${j===0?' top':''}"><span>${CAUSE_L[k]}</span><div class="track"><div class="fill" style="width:${v/mx*100}%"></div></div><span class="num" style="text-align:right">${fmt(v*100,1)}</span></div>`).join('')+`<p class="read"><b>Read:</b> "Distance and the gate" is what stays late with no queues at all: long road trips, towers with slow lifts, tech-park gates. More cooks or riders won't fix it. A closer kitchen will.</p>`;
+}
+function paintCrew(){
+ if(!CREW){$('crewOut').innerHTML='';return;}
+ const p=RES.P,day=S.P.riderDay||D0.riderDay;
+ $('crewOut').innerHTML=`<div class="scroll"><table><thead><tr><th>Kitchen</th><th class="n" title="Hot line, fryer, cold, drinks">Stations</th><th class="n" title="Riders at the peak hour">Peak</th><th class="n" title="Riders on the roster with weekly offs">Roster</th><th class="n" title="Rider pay per order">₹/order</th></tr></thead><tbody>${CREW.map(c=>`<tr><td>${c.id}</td><td class="n">${c.slots.hot}·${c.slots.fry}·${c.slots.cold}·${c.slots.bev}</td><td class="n">${Math.max(...c.roster)}</td><td class="n">${c.payroll}</td><td class="n">${fmt(c.payroll*day/Math.max(1,c.orders))}</td></tr>`).join('')}</tbody></table></div><p class="cap" style="margin:4px 0 0">Stations: hot line · fryer · cold · drinks, cooks working at once.</p>
+ <p class="sub-h">RIDERS BY HOUR, ${CREW[0].id}</p><div class="scroll" style="max-height:220px"><table><thead><tr><th>Hour</th>${CREW.map(c=>`<th class="n">${c.id}</th>`).join('')}</tr></thead><tbody>${CREW[0].roster.map((_,k)=>`<tr><td class="num">${hh(p.open+k)}</td>${CREW.map(c=>`<td class="n">${c.roster[k]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <dl class="kv">${p.shifts.map((s,j)=>`<dt>${s.name}, ${hh(s.from)} to ${hh(s.to)}</dt><dd>${CREW.reduce((a,c)=>a+c.mix[j],0)}</dd>`).join('')}<dt>Riders on the roster, all kitchens</dt><dd>${CREW.reduce((a,c)=>a+c.payroll,0)}</dd><dt>Orders per rider a day</dt><dd>${fmt(RES.ordersDay/Math.max(1,CREW.reduce((a,c)=>a+c.people,0)),1)}</dd></dl>
+ <p class="read"><b>Read:</b> rider cost uses ₹${fmt(day)} a day with weekly offs. An office-heavy kitchen pays for riders who sit through the afternoon, so its cost per order runs higher than a home-heavy one.</p>`;
+}
+function hourStat(){return hour==null?null:RES.hours[hour-RES.P.open];}
+function paintStrip(){
+ const x=hourStat(),d=RES.day;
+ $('strip').innerHTML=x?`<b>${hh(x.h)}</b> · ${pct(x.on10)} in 10 min · ${pct(x.on15)} in 15 · ${fmt(x.orders)} orders · typical ${fmt(x.med,1)} min${x.lost>0.005?` · ${pct(x.lost)} turned away`:''}`
+  :`<b>Whole day</b> · ${pct(d.on10)} in 10 min · ${pct(d.on15)} in 15 · ${fmt(RES.ordersDay)} orders · ${S.sites.length} kitchen${S.sites.length===1?'':'s'}`;
+ $('caseTag').innerHTML=S.case==='plan'?'':`<span class="pill">${esc(CASES.find(v=>v[0]===S.case)[1])}: ${esc(CASE_TXT[S.case])}<button type="button" aria-label="Back to plan">×</button></span>`;
+}
+function paintHours(){
+ const hs=RES.hours;
+ $('bars').innerHTML=`<button type="button" data-h="day" aria-pressed="${hour==null}" style="height:${(RES.day.on10||0)*100}%;background:var(${shareCol(RES.day.on15)})" title="Whole day: ${pct(RES.day.on10)} in 10 min" aria-label="Whole day, ${pct(RES.day.on10)} in 10 minutes"></button>`+hs.map(x=>`<button type="button" data-h="${x.h}" aria-pressed="${hour===x.h}" style="height:${Math.max(4,(x.on10||0)*100)}%;background:var(${shareCol(x.on15)})" title="${hh(x.h)}: ${pct(x.on10)} in 10 min, ${pct(x.on15)} in 15, ${fmt(x.orders)} orders" aria-label="${hh(x.h)}, ${pct(x.on10)} in 10 minutes"></button>`).join('');
+ $('hlab').innerHTML='<span>Day</span>'+hs.map(x=>`<span${x.h%2?' class="o"':''}>${String(x.h%24).padStart(2,'0')}</span>`).join('');
+}
+function paintWalk(){
+ const x=hourStat(),src=x||RES.day,pr=src.parts;if(!pr){$('walk').innerHTML='<span class="read">No orders in this hour.</span>';return;}
+ const rows=[['g',`In the kitchen${x?`, orders at ${hh(x.h)}`:''}`],['Accept',RES.P.accept],['Wait for a station',pr.stWait],['Cook, slowest item',pr.prep],['Pack at the pass',pr.pack],['Hand to the rider',pr.hand],['Wait for a rider',pr.riderWait],['g','Out of the kitchen'],['Ride',pr.ride],['Gate, lift, door',pr.door]];
+ const tot=rows.filter(r=>r[0]!=='g').reduce((s,r)=>s+r[1],0);
+ $('walk').innerHTML=rows.map(r=>r[0]==='g'?`<span class="g">${esc(r[1]).toUpperCase()}</span>`:`<span>${r[0]}</span><span class="t">${fmt(r[1],1)}</span>`).join('')+`<span class="tot">Average order</span><span class="t tot">${fmt(tot,1)} min</span><span class="read" style="grid-column:1/-1">Averages, so they add up to more than the typical order: a few long ones pull the average up. Tap an hour below the map to see that hour.</span>`;
+}
+$('hotT').addEventListener('click',e=>{const r=e.target.closest('tr[data-i]');if(!r)return;selCell=+r.dataset.i;const c=g.cells[selCell];app.map.setView([c.lat,c.lon],15);view='demand';syncTools();inspect();draw();});
+$('kitT').addEventListener('click',e=>{const r=e.target.closest('tr[data-k]');if(!r)return;const s=S.sites[+r.dataset.k];app.map.setView([s.lat,s.lon],15);view='kit';syncTools();draw();});
+
+// ---------- crew and cases ----------
+function sizeCrew(){
+ $('sizeBtn').disabled=true;$('sizeBtn').textContent='Sizing, about 10 seconds…';
+ const p=P();CREW=null;const sid=S.sites;$('crewNote').textContent='Sizing the crew for each kitchen. The numbers above use a flat crew until it is done.';
+ job('size',p,{},()=>M.sizeCrew(g,S.sites,own,p)).then(C=>{
+  if(sid!==S.sites){$('sizeBtn').disabled=false;$('sizeBtn').textContent='Size the crew';return;}
+  CREW=C;for(const c of C){const K=S.sites.find(s=>s.id===c.id);if(K)K.orders=c.orders;}
+  S.P.roster=null;CASE_RES=null;
+  busy(()=>{RES=runSized(p,mod());renderAll();askCauses(p);paintInputs();});
+  $('sizeBtn').disabled=false;$('sizeBtn').textContent='Size it again';});
+}
+function runSized(p,md){
+ // one run per kitchen with its own stations and riders, merged
+ const parts=CREW.map(c=>{const K=S.sites.find(s=>s.id===c.id),kc=new Map([...own].filter(([,v])=>v===c.id));return M.run(g,[K],kc,{...p,slots:c.slots,roster:c.roster},md);});
+ return mergeRuns(parts,p);
+}
+function causesSized(p,md){
+ const parts=CREW.map(c=>{const K=S.sites.find(s=>s.id===c.id),kc=new Map([...own].filter(([,v])=>v===c.id));return {c:M.causes(g,[K],kc,{...p,slots:c.slots,roster:c.roster},md),n:K.orders||1};});
+ const tot=parts.reduce((s,x)=>s+x.n,0)||1,o={};for(const k of ['kitchen','riders','rain','distance','total'])o[k]=parts.reduce((s,x)=>s+x.c[k]*x.n,0)/tot;return o;
+}
+function mergeRuns(parts,p){
+ const all=[].concat(...parts.map(r=>r.all));const Pm=parts[0].P;
+ const st=list=>{const live=list.filter(o=>!o.lost&&o.T!=null),T=live.map(o=>o.T).sort((a,b)=>a-b),q=x=>T.length?T[Math.min(T.length-1,Math.floor(x*T.length))]:null,avg=k=>live.reduce((s,o)=>s+(o[k]||0),0)/(live.length||1);
+  return {n:list.length,live:live.length,lost:list.length?1-live.length/list.length:0,on10:live.length?live.filter(o=>o.T<=10).length/live.length:null,on15:live.length?live.filter(o=>o.T<=15).length/live.length:null,med:q(.5),p90:q(.9),batched:live.length?live.filter(o=>o.batched).length/live.length:0,parts:live.length?{stWait:avg('stWait'),prep:avg('prep'),pack:Pm.pack[0],hand:avg('hand'),riderWait:avg('riderWait'),ride:avg('ride'),door:avg('door')}:null};};
+ const hours=Pm.hourW.map((_,k)=>{const s=st(all.filter(o=>o.k===k));s.h=Pm.open+k;s.orders=s.n/Pm.days;return s;});
+ return {P:Pm,day:st(all),hours,kit:parts.map((r,j)=>({...r.kit[0]})),all,ordersDay:all.length/Pm.days};
+}
+function paintCaseT(){
+ $('caseT').innerHTML=`<table><thead><tr><th>Case</th><th class="n">10 min</th><th class="n">15 min</th><th class="n">Turned away</th></tr></thead><tbody class="click">${CASE_RES.map(r=>`<tr data-c="${r.k}" aria-current="${r.k===S.case}"><td>${esc(r.l)}<div class="cap">${esc(CASE_TXT[r.k])}</div></td><td class="n">${pct(r.on10)}</td><td class="n">${pct(r.on15)}</td><td class="n">${pct(r.lost,1)}</td></tr>`).join('')}</tbody></table><p class="read"><b>Read:</b> with the kitchen hiding past ${RES.P.throttle||'—'} minutes, a bad day shows up as orders turned away, not only as late ones. Stress sizes are assumptions.</p>`;
+}
+$('caseT').addEventListener('click',e=>{const r=e.target.closest('tr[data-c]');if(r)setCase(r.dataset.c);});
+function runCases(){
+ $('caseBtn').disabled=true;$('caseT').innerHTML='<p class="read">Running 9 cases…</p>';const out=[];let n=0;
+ const step=()=>{if(n>=CASES.length){CASE_RES=out;paintCaseT();$('caseBtn').disabled=false;return;}
+  const [k,l,md,pp]=CASES[n];const p=M.merge(D0,{...S.P,...(pp||{})});const r=CREW?runSized(p,md):M.run(g,S.sites,own,p,md);
+  out.push({k,l,on10:r.day.on10,on15:r.day.on15,lost:r.day.lost});n++;setTimeout(step,10);};
+ setTimeout(step,10);
+}
+// sized crew also applies to case runs and recomputes
+const _compute=compute;compute=function(){if(CREW){const p=P();own=M.assign(g,S.sites,mcells,p);RES=runSized(p,mod());renderAll();askCauses(p);}else _compute();};
+
+// ---------- picking and moving ----------
+let mvSel=null;
+function nearestCell(lat,lon,pool){let b=null,bd=.25;for(const c of pool){const d=M.km(lat,lon,c.lat,c.lon);if(d<bd){bd=d;b=c;}}return b;}
+function pick(lat,lon){
+ if(moving){
+  if(mvSel==null){let b=-1,bd=.6;S.sites.forEach((s,j)=>{const d=M.km(lat,lon,s.lat,s.lon);if(d<bd){bd=d;b=j;}});if(b>=0){mvSel=b;$('moveBtn').textContent=`Now tap where ${S.sites[b].id} should go`;}return;}
+  const c=nearestCell(lat,lon,g.cells.filter(x=>x.snap<=120));if(!c)return;
+  S.sites[mvSel]={...S.sites[mvSel],lat:c.lat,lon:c.lon,cell:c.i};moving=false;mvSel=null;$('moveBtn').classList.remove('on');$('moveBtn').textContent='Move a kitchen';$('stage').classList.remove('moving');
+  CREW=null;CASE_RES=null;recompute(true);return;
+ }
+ const c=nearestCell(lat,lon,mcells);selCell=c?c.i:null;inspect();draw();
+}
+
+// ---------- drawing ----------
+function cellVal(i){
+ const e=CELLD.get(i);if(!e)return null;
+ if(hour!=null){const h=e.hrs[hour-RES.P.open];if(!h||!h.n)return null;return view==='on15'?h.on15/h.n:h.T/h.n;}
+ return view==='on15'?(e.live?e.on15/e.live:null):(e.live?e.T/e.live:null);
+}
+function colOf(i){
+ if(!own.has(i))return '--surface-sunken';
+ if(view==='mins')return minCol(cellVal(i));
+ if(view==='on15')return shareCol(cellVal(i));
+ if(view==='demand'){const e=CELLD.get(i),d=e?e.day:0;return d>=Q[2]?'--seq-700':d>=Q[1]?'--seq-500':d>=Q[0]?'--seq-300':'--seq-200';}
+ const j=S.sites.findIndex(s=>s.id===own.get(i));return KCOL[j%KCOL.length];
+}
+function drawHex(c2,v){
+ if(!RES)return;const {S:Sc,ox,oy}=v,cc={},col=k=>cc[k]||(cc[k]=BLRMap.color(k));
+ const path=u=>{c2.beginPath();c2.moveTo(u[0]*Sc-ox,u[1]*Sc-oy);for(let j=2;j<u.length;j+=2)c2.lineTo(u[j]*Sc-ox,u[j+1]*Sc-oy);c2.closePath();};
+ for(const c of mcells){path(c.u);c2.globalAlpha=own.has(c.i)?(view==='kit'?.5:.78):.35;c2.fillStyle=col(colOf(c.i));c2.fill();c2.globalAlpha=1;if(v.z>=14){c2.lineWidth=1;c2.strokeStyle=col('--surface-card');c2.stroke();}}
+ if(selCell!=null){const c=g.cells[selCell];path(c.u);c2.lineWidth=2.5;c2.strokeStyle=col('--ink-primary');c2.stroke();}
+}
+function draw(){
+ if(!ready||!RES)return;hexLayer.redraw();
+ if(kitL)app.map.removeLayer(kitL);if(circL){app.map.removeLayer(circL);circL=null;}
+ kitL=L.layerGroup(S.sites.map(s=>L.marker([s.lat,s.lon],{pane:'store',keyboard:false,interactive:false,icon:L.divIcon({className:'',html:`<span class="kit">${s.id.slice(1)}</span>`,iconSize:[24,24],iconAnchor:[12,12]})}))).addTo(app.map);
+ if(view==='kit'){const pc=app.pal();circL=L.layerGroup(S.sites.map(s=>L.circle([s.lat,s.lon],{radius:RES.P.radiusKm*1000,pane:'lines',color:pc.brand,weight:1.5,fill:false,dashArray:'4 4',interactive:false}))).addTo(app.map);}
+ const L2=(k,t)=>`<div><i style="background:var(${k})"></i>${t}</div>`,when=hour==null?'over the day':`at ${hh(hour)}`;
+ $('legend').innerHTML=view==='mins'?`<b>Minutes to the door ${when}</b>${L2('--ot-1','Under 9')}${L2('--ot-2','9 to 10.5')}${L2('--ot-3','10.5 to 12')}${L2('--ot-4','12 to 14')}${L2('--ot-5','Over 14')}${L2('--surface-sunken','Out of range')}`
+ :view==='on15'?`<b>In 15 minutes ${when}</b>${L2('--ot-1','95% and over')}${L2('--ot-2','90 to 94%')}${L2('--ot-3','80 to 89%')}${L2('--ot-4','60 to 79%')}${L2('--ot-5','Under 60%')}`
+ :view==='demand'?`<b>Orders a day</b>${L2('--seq-700','Top 10%')}${L2('--seq-500','Next 15%')}${L2('--seq-300','Next 25%')}${L2('--seq-200','Bottom half')}${L2('--surface-sunken','Out of range')}`
+ :`<b>Kitchens</b><div class="cap">${S.sites.length} kitchens. Dashed rings are the 1 km radius. Tap "Move a kitchen" to try another spot.</div>`;
+}
+function inspect(){
+ if(routeL){app.map.removeLayer(routeL);routeL=null;}
+ if(selCell==null||!RES){$('insp').innerHTML='';return;}
+ const c=g.cells[selCell],e=CELLD.get(selCell),kid=own.get(selCell),K=S.sites.find(s=>s.id===kid),p=RES.P,hr=hour||13;
+ const rows=[];
+ if(K){const site=g.cells[K.cell],rk=M.roadKm(g,site,c);routeL=L.polyline([[K.lat,K.lon],[c.lat,c.lon]],{pane:'hl',color:app.pal().brand,weight:2,dashArray:'3 5',opacity:.9,interactive:false}).addTo(app.map);
+  rows.push(['Kitchen',`${K.id} · ${fmt(M.km(K.lat,K.lon,c.lat,c.lon),2)} km away`],['By road',`about ${fmt(rk,2)} km`],[`Ride at ${hh(hr)}`,`${fmt(rk/M.speedKmh(p,hr%24,0)*60,1)} min`]);}
+ else rows.push(['Kitchen','None within 1 km']);
+ rows.push(['Gate to door',`${fmt(c.doorH,1)} min home · ${fmt(c.doorW,1)} office`]);
+ if(e){rows.push(['Orders a day',`${fmt(e.day,1)} · ${pct(e.work/(e.n||1))} offices`],[hour==null?'Typical, over the day':`Average at ${hh(hour)}`,e.live?`${fmt(e.T/e.live,1)} min`:'—'],['In 10 minutes',e.live?pct(e.on10/e.live):'—'],['In 15 minutes',e.live?pct(e.on15/e.live):'—']);}
+ rows.push(['Buildings mapped',fmt(c.bld)]);
+ $('insp').innerHTML=`<button class="x" type="button" aria-label="Close" id="inspX">×</button><h3>${esc(c.micro||c.area||'This street')}</h3><dl>${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+ $('inspX').onclick=()=>{selCell=null;inspect();draw();};
+}
+}
+</script>
+</body>
+</html>
