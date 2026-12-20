@@ -18,10 +18,13 @@
 
   const DEFAULTS = {
     open: 7, close: 26,               // 07:00 to 02:00 (ASSUMPTION; late-night service is FACT)
-    // share of daily orders by hour, 07:00 ... 01:00 (ASSUMPTION: lunch and dinner lead, FACT Sep 2026)
-    hourW: [2.5, 3.5, 4, 2.5, 3.5, 8, 10, 8, 5, 4.5, 4.5, 6, 8, 11, 9, 4, 3, 2, 1],
+    // share of daily orders by hour, 07:00 ... 01:00. Snacking-led (PV's call, ASSUMPTION): breakfast 07-11 26%,
+    // lunch 11-15 21%, eve snacks 15-19 26%, dinner 19-22 12%, late night 22-02 15%.
+    // Swish's own blog says lunch and dinner now lead (Sep 2026); this shape deliberately differs
+    hourW: [5, 8, 8, 5, 3, 7, 7, 4, 5, 7, 8, 6, 4, 4, 4, 4, 5, 4, 2],
     // share of each hour's orders that come from offices, colleges and shops rather than homes (ASSUMPTION)
-    workW: [.1, .1, .1, .3, .3, .5, .5, .45, .4, .4, .35, .2, .08, .08, .08, .04, .04, .04, .04],
+    // offices eat breakfast at the desk and tech parks run US-shift nights, so they follow the same ranking as homes
+    workW: [.2, .4, .5, .5, .45, .45, .45, .4, .45, .45, .45, .3, .1, .08, .08, .1, .1, .08, .06],
     weekend: false, weekendWork: 0.3,
     level: 0.7,                       // demand level: 1.0 = a mature kitchen in the densest disc does ~800 a day
     radiusKm: 2.0,                    // delivery radius, set on the page (1 to 3 km). Swish reports about 1 km (FACT); Bain describes kitchens every ~2 km
@@ -51,7 +54,7 @@
     days: 30, seed: 20261219,
     // people
     riderDay: 900,                    // UNVERIFIED: one Swish rider interview, fixed Rs 900 a day
-    shifts: [{ name: 'Breakfast and lunch', from: 7, to: 16 }, { name: 'Lunch and dinner', from: 12, to: 21 }, { name: 'Dinner and late', from: 18, to: 26 }],
+    shifts: [{ name: 'Breakfast and lunch', from: 7, to: 16 }, { name: 'Lunch and eve snacks', from: 12, to: 21 }, { name: 'Dinner and late', from: 18, to: 26 }],
     queueCap: 0.05, queueMin: 1.5,    // sizing stops when no hour has more than 5% of orders waiting 1.5+ min in a queue
     // central kitchen: cooks the bases (gravies, marinated proteins, doughs, sauces) and sends them to the
     // neighbourhood kitchens in chilled vans; the neighbourhood kitchen only finishes and assembles (centralized prep: FACT, Bain;
@@ -257,7 +260,7 @@
     for (let k = 0; k < H; k++) {
       const hod = (P.open + k) % 24, rain = rainHours[k];
       let lam = P.hourW[k] * hw[k] * g.k800 * P.level * (rain ? P.rainDemand : 1) * (mod.demandX || 1) * ((mod.spike && mod.spike.from <= P.open + k && P.open + k < mod.spike.to) ? mod.spike.x : 1)
-        * ((mod.lunchX && k >= 5 && k <= 7) ? mod.lunchX : 1);
+        * ((mod.lunchX && k >= 4 && k <= 7) ? mod.lunchX : 1);
       const n = pois(r, lam);
       if (!n) continue;
       const cw = kc.map(c => cellHourW(g, c, P, k)), tot = cw.reduce((a, b) => a + b, 0) || 1;

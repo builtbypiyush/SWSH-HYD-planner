@@ -202,7 +202,7 @@ tbody.click tr{cursor:pointer}tbody.click tr:hover,tbody.click tr[aria-current=t
    <div class="leg" id="mealLeg"></div>
    <p class="sub-h">BUSIEST STREETS</p>
    <table><thead><tr><th>Micro-area</th><th class="n">Orders a day</th><th class="n">From offices</th></tr></thead><tbody id="hotT" class="click"></tbody></table>
-   <p class="read"><b>Read:</b> offices, colleges and shops order at lunch and teatime, homes at breakfast, dinner and late night. The split comes from floor area in OpenStreetMap buildings.</p>
+   <p class="read"><b>Read:</b> offices, colleges and shops order at lunch and eve snacks, homes at breakfast, dinner and late night. The split comes from floor area in OpenStreetMap buildings.</p>
   </section>
  </div>
 
@@ -308,7 +308,7 @@ tbody.click tr{cursor:pointer}tbody.click tr:hover,tbody.click tr[aria-current=t
     <dt>Radius</dt><dd>Set at the top, 1 to 3 km. Swish reports about 1 km (Sep 2026); Bain Capital Ventures describes its kitchens as about 2 km apart. Demand per street stays the same when the radius changes: a wider radius adds streets and minutes, not orders per street. Road distance uses the OpenStreetMap network around each street, by direction.</dd>
     <dt>Central kitchen</dt><dd>Centralized prep is part of the Swish model (Bain Capital Ventures). Assumed: vans leave at 05:00, 10:00 and 16:00, each loads the next window's forecast plus 15% at 350 g of bases an order, drops nearest-first, carries up to 600 kg and takes no stop it would reach after 75 minutes. A van and driver cost ₹2,800 a day plus ₹12 a km. One central kitchen cooks up to 8,000 kg a day.</dd>
     <dt>Demand</dt><dd>OpenStreetMap building floor area, homes and offices apart. Level 1.0 puts a busy 1 km disc (top 3% in the city, whatever the radius) at about 800 orders a day, what a mature Swish kitchen does (Inc42, Sep 2026). Swish averages about 550. A kitchen takes up to 1,000 a day; past that, a second kitchen opens next door. Where OpenStreetMap misses buildings, mostly the old city and the east, demand reads low.</dd>
-    <dt>Day shape</dt><dd>Assumed: lunch and dinner peaks, a teatime bump and a late-night tail to 02:00. Swish says lunch and dinner now lead its orders (Sep 2026).</dd>
+    <dt>Day shape</dt><dd>Assumed, snacking-led: breakfast 07:00 to 11:00 and eve snacks 15:00 to 19:00 lead at 26% of orders each, then lunch 21%, late night to 02:00 15%, dinner 12%. Swish's own blog says lunch and dinner now lead (Sep 2026), so this is a deliberate call on where 10-minute food wins.</dd>
     <dt>Traffic</dt><dd>TomTom Traffic Index 2025, Hyderabad: 17.2 km/h in the morning rush, 15.2 in the evening, 18.4 off-peak, for cars. Bikes are set 1.3 times faster.</dd>
     <dt>Rain</dt><dd>Rainy days by month for Hyderabad (Weather Spark), as afternoon and evening spells.</dd>
     <dt>Crew</dt><dd>Stations sized to 85% busy at the peak hour, riders from orders × round trip ÷ 60 with a margin. The day is then replayed, adding a slot or a rider where orders queue, until no hour has more than 5% of orders waiting 1.5 minutes or more.</dd>
@@ -347,7 +347,7 @@ const pct=(x,d=0)=>x==null||!isFinite(x)?'—':fmt(x*100,d)+'%';
 const hh=h=>String(h%24).padStart(2,'0')+':00';
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const CASES=[['plan','Plan',{}],['weekend','Weekend',{},{weekend:true}],['lunch','Office lunch rush',{lunchX:1.4}],['cook','A cook short',{slotOut:{hot:1}}],['riders','Riders absent',{ridersOut:0.2}],['rain','Evening downpour',{rainAll:{from:18,to:22,kind:'heavy'}}],['match','Match night',{spike:{from:20,to:24,x:1.6}}],['new','New kitchen team',{slowX:1.25}],['van','Van runs late',{ckLate:{run:1,min:90}}],['worst','Worst day',{lunchX:1.4,slotOut:{hot:1},ridersOut:0.2,rainAll:{from:18,to:22,kind:'heavy'},spike:{from:20,to:24,x:1.6},slowX:1.25,ckLate:{run:1,min:90}}]];
-const CASE_TXT={plan:'the launch month, normal rain',weekend:'offices quiet, homes busy',lunch:'40% more orders 12:00 to 15:00',cook:'one hot-line cook out',riders:'1 in 5 riders absent',rain:'heavy rain 18:00 to 22:00',match:'60% more orders 20:00 to 00:00',new:'cooking, riding and the door 25% slower',van:'the second van reaches 90 minutes late',worst:'all of these at once'};
+const CASE_TXT={plan:'the launch month, normal rain',weekend:'offices quiet, homes busy',lunch:'40% more orders 11:00 to 15:00',cook:'one hot-line cook out',riders:'1 in 5 riders absent',rain:'heavy rain 18:00 to 22:00',match:'60% more orders 20:00 to 00:00',new:'cooking, riding and the door 25% slower',van:'the second van reaches 90 minutes late',worst:'all of these at once'};
 const CAUSE_L={kitchen:'Kitchen queue',riders:'Waiting for a rider',rain:'Rain',distance:'Distance and the gate'};
 const TAB_VIEW={market:'demand',kitchens:'kit',supply:'kit',clock:'mins',crew:'mins',stress:'mins'};
 const D0=M.DEFAULTS;
@@ -492,8 +492,8 @@ function renderAll(){
  if(!RES)return;cellOrders();const p=RES.P;PLAN=RES.plan||null;
  paintSummary();
  // meals
- const blocks=[['Breakfast',0,3],['Mid-morning',3,5],['Lunch',5,8],['Teatime',8,11],['Dinner',11,15],['Late night',15,19]];
- const cols=['--seq-200','--seq-300','--seq-700','--seq-300','--seq-500','--seq-200'];
+ const blocks=[['Breakfast',0,4],['Lunch',4,8],['Eve snacks',8,12],['Dinner',12,15],['Late night',15,19]];
+ const cols=['--seq-700','--seq-300','--seq-500','--seq-200','--seq-400'];
  const byK=p.hourW.map((_,k)=>RES.all.filter(o=>o.k===k).length),tot=byK.reduce((a,b)=>a+b,0)||1;
  const share=blocks.map(([n,a,b])=>[n,byK.slice(a,b).reduce((x,y)=>x+y,0)/tot]);
  const work=RES.all.filter(o=>o.work).length/(RES.all.length||1);
