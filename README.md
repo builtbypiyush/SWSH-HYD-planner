@@ -16,13 +16,15 @@ Built on [HYD-geodb](https://github.com/builtbypiyush/HYD-geodb), the Hyderabad 
 
 Madhapur circle, average-kitchen level, sized crew, one central kitchen:
 
-| Radius | Orders a day | In 10 min | In 15 min | Turned away | Riders on roster |
-|---|---|---|---|---|---|
-| 1 km | 4,703 | 43% | 94% | 0.5% | 223 |
-| 1.5 km | 5,048 | 38% | 91% | 2.6% | 253 |
-| 2 km | 5,316 | 32% | 87% | 9.1% | 309 |
-| 2.5 km | 5,395 | 27% | 83% | 13.0% | 345 |
-| 3 km | 5,391 | 21% | 80% | 17.7% | 375 |
+| Radius | Kitchens | Orders a day | In 10 min | In 15 min | Turned away | Riders on roster |
+|---|---|---|---|---|---|---|
+| 1 km | 8 | 5,247 | 55% | 96% | 0.2% | 277 |
+| 1.5 km | 9 | 5,498 | 57% | 97% | 0.7% | 296 |
+| 2 km | 7 | 5,583 | 53% | 96% | 1.2% | 299 |
+| 2.5 km | 9 | 5,840 | 55% | 96% | 0.7% | 321 |
+| 3 km | 9 | 5,867 | 55% | 96% | 0.8% | 320 |
+
+With kitchens sitting on the dense streets, the radius mostly decides how much thin fringe you also serve: it adds orders and riders, and barely moves the 10-minute share. Check placement with `node test/placement.js "circle:Madhapur" 2`.
 
 Supply from the central kitchen runs about ₹1.3 to ₹1.9 an order on 2 to 3 vans.
 
