@@ -31,6 +31,7 @@
     calKm: 1.0,                       // demand is calibrated on a 1 km disc whatever the radius, so a wider radius adds streets, not orders per street
     kitchens: null,                   // null = place automatically
     minOrders: 300,                   // auto placement stops when the next kitchen would get fewer than this
+    fillKm: 1.2,                      // open another kitchen for a 300+ order pocket sitting further than this by road
     kitchenCap: 1000,                 // a kitchen absorbs at most this many orders a day; the rest is left for a neighbour (mature kitchens do ~800, FACT)
     maxKitchens: 14,
     // order: items and which station each goes to (ASSUMPTION, menu of 250+ SKUs)
@@ -157,6 +158,68 @@
       const keep = bv > P.kitchenCap ? 1 - P.kitchenCap / bv : 0;
       for (const d of mcells) if (left.has(d.i) && km(best.lat, best.lon, d.lat, d.lon) <= P.radiusKm) { if (keep > 0.05) left.set(d.i, left.get(d.i) * keep); else left.delete(d.i); }
     }
+    if (P.refine === false) return sites;
+    refineKitchens(g, sites, mcells, P);
+    // fill: a dense pocket stuck far from its kitchen gets its own kitchen when 300+ orders a day would sit
+    // within 1 km of it instead of 1.2+ km by road. Skipped when the kitchen count is fixed by hand.
+    if (!fixedK) {
+      const live = mcells.filter(c => c.snap <= P.noRoadM && W.get(c.i) > 0);
+      for (let n = sites.length; n < P.maxKitchens; n++) {
+        const own = assign(g, sites, mcells, P);
+        const far = live.map(c => { const K = sites.find(x => x.id === own.get(c.i)); return [c, K ? roadKm(g, g.cells[K.cell], c) : Infinity]; }).filter(([, d]) => d > P.fillKm);
+        if (!far.length) break;
+        let best = null, bv = 0;
+        for (const c of mcells) {
+          if (c.snap > 120 || sites.some(o => km(o.lat, o.lon, c.lat, c.lon) <= 0.5)) continue;
+          let v = 0; for (const [x] of far) if (km(c.lat, c.lon, x.lat, x.lon) <= 1) v += W.get(x.i);
+          if (v > bv) { bv = v; best = c; }
+        }
+        if (!best || bv < P.minOrders) break;
+        sites.push({ id: 'K' + (sites.length + 1), lat: best.lat, lon: best.lon, cell: best.i, orders: bv });
+        refineKitchens(g, sites, mcells, P);
+      }
+    }
+    return sites;
+  }
+  // The greedy pass decides how many kitchens and roughly where. Counting orders inside a disc does not care
+  // where in the disc the kitchen sits, so at 2 km it can land in a gap between two clusters. This pass moves
+  // each kitchen, within 1.5 km, to the street that minimises order-weighted road km to the streets it serves,
+  // counting an order that falls out of reach as a heavy penalty and an unserved street it picks up as a gain.
+  function refineKitchens(g, sites, mcells, P) {
+    const W = new Map(mcells.map(c => [c.i, cellDayW(g, c, P) * g.k800 * P.level]));
+    const cand = mcells.filter(c => c.snap <= 120);
+    const pen = 3 * P.radiusKm;                      // km-equivalent cost of an order nobody can serve
+    const live = mcells.filter(c => c.snap <= P.noRoadM && W.get(c.i) > 0);
+    for (let it = 0; it < 8; it++) {
+      const own = assign(g, sites, mcells, P);
+      const load = new Map(sites.map(x => [x.id, 0])); for (const [ci, id] of own) load.set(id, load.get(id) + W.get(ci));
+      const unserved = live.filter(c => !own.has(c.i));
+      let moved = false;
+      sites.forEach((K, j) => {
+        const A = live.filter(c => own.get(c.i) === K.id);
+        const U = unserved.filter(c => km(K.lat, K.lon, c.lat, c.lon) <= P.radiusKm + 1.5);
+        const room = Math.max(0, P.kitchenCap - load.get(K.id));
+        const others = sites.filter((_, k) => k !== j);
+        const cost = c => {
+          let v = 0; const at = g.cells[c.i];
+          for (const x of A) v += W.get(x.i) * (km(c.lat, c.lon, x.lat, x.lon) <= P.radiusKm ? roadKm(g, at, x) : pen);
+          let gain = 0, gw = 0;
+          for (const x of U) if (km(c.lat, c.lon, x.lat, x.lon) <= P.radiusKm) { gain += W.get(x.i) * (pen - roadKm(g, at, x)); gw += W.get(x.i); }
+          return v - (gw > room && gw > 0 ? gain * room / gw : gain);
+        };
+        const here = cost(g.cells[K.cell]);
+        let best = null, bv = here;
+        for (const c of cand) {
+          if (km(c.lat, c.lon, K.lat, K.lon) > 1.5 || others.some(o => km(o.lat, o.lon, c.lat, c.lon) <= 0.5)) continue;
+          const v = cost(c); if (v < bv) { bv = v; best = c; }
+        }
+        if (best && bv < here * 0.99 - 1) { sites[j] = { ...K, lat: best.lat, lon: best.lon, cell: best.i }; moved = true; }
+      });
+      if (!moved) break;
+    }
+    const own = assign(g, sites, mcells, P);
+    for (const K of sites) K.orders = 0;
+    for (const [ci, id] of own) { const K = sites.find(x => x.id === id); if (K) K.orders += W.get(ci); }
     return sites;
   }
   // each customer cell goes to its nearest kitchen in range, unless that kitchen is already full and
@@ -514,6 +577,6 @@
     return best || [mx, mx, mx];
   }
 
-  const API = { DEFAULTS, placeCentral, supplyPlan, siteHours, loadGrid, calibrate, market, placeKitchens, assign, cover, run, causes, sizeCrew, shiftsFor, roadKm, speedKmh, km, merge, cellDayW, cellHourW, STN };
+  const API = { DEFAULTS, refineKitchens, placeCentral, supplyPlan, siteHours, loadGrid, calibrate, market, placeKitchens, assign, cover, run, causes, sizeCrew, shiftsFor, roadKm, speedKmh, km, merge, cellDayW, cellHourW, STN };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.SwishModel = API;
 })(typeof self !== 'undefined' ? self : this);
